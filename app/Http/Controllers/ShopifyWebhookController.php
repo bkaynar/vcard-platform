@@ -22,14 +22,27 @@ class ShopifyWebhookController extends Controller
     public function orderComplete(Request $request): Response
     {
         try {
+            Log::info('Shopify webhook alındı - RAW', [
+                'headers' => $request->headers->all(),
+                'content' => $request->getContent(),
+                'method' => $request->getMethod(),
+                'url' => $request->fullUrl()
+            ]);
+
             // Webhook doğrulaması
             $hmacHeader = $request->header('X-Shopify-Hmac-Sha256');
             $data = $request->getContent();
 
+            Log::info('Webhook doğrulama bilgileri', [
+                'hmac_header' => $hmacHeader,
+                'data_length' => strlen($data)
+            ]);
+
             if (!$this->webhookService->verifyWebhook($data, $hmacHeader)) {
                 Log::warning('Shopify webhook doğrulaması başarısız', [
                     'ip' => $request->ip(),
-                    'user_agent' => $request->userAgent()
+                    'user_agent' => $request->userAgent(),
+                    'hmac_header' => $hmacHeader
                 ]);
 
                 return response('Unauthorized', 401);
@@ -73,6 +86,26 @@ class ShopifyWebhookController extends Controller
 
             return response('Internal Server Error', 500);
         }
+    }
+
+    /**
+     * Test endpoint - webhook'un çalışıp çalışmadığını test etmek için
+     */
+    public function test(Request $request): Response
+    {
+        Log::info('Shopify webhook test endpoint çağrıldı', [
+            'headers' => $request->headers->all(),
+            'content' => $request->getContent(),
+            'method' => $request->getMethod(),
+            'url' => $request->fullUrl(),
+            'ip' => $request->ip()
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Test webhook başarılı',
+            'timestamp' => now()->toISOString()
+        ]);
     }
 
     /**

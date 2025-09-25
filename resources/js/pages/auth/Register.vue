@@ -29,7 +29,7 @@ const checkUsername = async (username: string) => {
     }
 
     usernameStatus.value = 'checking';
-    
+
     try {
         const response = await fetch(route('check.username'), {
             method: 'POST',
@@ -41,7 +41,7 @@ const checkUsername = async (username: string) => {
         });
 
         const data = await response.json();
-        
+
         usernameStatus.value = data.available ? 'available' : 'taken';
         usernameMessage.value = data.message;
     } catch (error) {
@@ -58,10 +58,9 @@ watch(() => form.username, (newUsername) => {
 });
 
 const submit = () => {
-    form.post(route('register'), {
-        onFinish: () => form.reset('password', 'password_confirmation'),
-    });
-};
+   //hiçbişey yapma
+    return null;
+}
 </script>
 
 <template>
@@ -127,7 +126,7 @@ const submit = () => {
                     <InputError :message="form.errors.password_confirmation" />
                 </div>
 
-                <Button type="submit" class="mt-2 w-full" tabindex="6" 
+                <Button type="submit" class="mt-2 w-full" tabindex="6"
                     :disabled="form.processing || usernameStatus === 'taken' || usernameStatus === 'checking'">
                     <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
                     Create account

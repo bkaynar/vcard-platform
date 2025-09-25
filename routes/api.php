@@ -21,6 +21,8 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // Shopify Webhook Routes
 Route::prefix('webhooks/shopify')->group(function () {
+    Route::post('/test', [ShopifyWebhookController::class, 'test'])
+        ->name('api.webhooks.shopify.test');
     Route::post('/order-complete', [ShopifyWebhookController::class, 'orderComplete'])
         ->name('api.webhooks.shopify.order-complete');
     Route::post('/{topic}', [ShopifyWebhookController::class, 'handle'])

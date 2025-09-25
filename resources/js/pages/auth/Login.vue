@@ -90,10 +90,7 @@ const submit = () => {
           </Button>
         </form>
 
-        <p class="text-center text-sm text-muted-foreground">
-          Henüz hesabınız yok mu?
-          <TextLink :href="route('register')">Hesap Oluştur</TextLink>
-        </p>
+""
       </div>
     </div>
   </div>
