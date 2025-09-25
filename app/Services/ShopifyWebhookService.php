@@ -159,7 +159,7 @@ class ShopifyWebhookService
         $settings = SystemSetting::current();
         $webhookSecret = $settings->shopify_api_secret;
 
-        if (!$webhookSecret) {
+        if (!$webhookSecret || !$hmacHeader) {
             return false;
         }
 

@@ -72,7 +72,7 @@ class ShopifyWebhookController extends Controller
                 ]);
             } else {
                 Log::info('Shopify webhook kullanıcı oluşturma atlandı', [
-                    'reason' => $result['message']
+                    'reason' => $result['message'] ?? 'Bilinmeyen sebep'
                 ]);
             }
 
@@ -92,7 +92,7 @@ class ShopifyWebhookController extends Controller
     /**
      * Test endpoint - webhook'un çalışıp çalışmadığını test etmek için
      */
-    public function test(Request $request): Response
+    public function test(Request $request)
     {
         Log::info('Shopify webhook test endpoint çağrıldı', [
             'headers' => $request->headers->all(),
