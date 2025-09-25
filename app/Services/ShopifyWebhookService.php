@@ -104,8 +104,11 @@ class ShopifyWebhookService
 
         foreach ($lineItems as $item) {
             $productTitle = strtolower($item['title'] ?? '');
-            $productTags = strtolower(implode(' ', $item['product']['tags'] ?? []));
-            $searchText = $productTitle . ' ' . $productTags;
+            $productName = strtolower($item['name'] ?? '');
+            $sku = strtolower($item['sku'] ?? '');
+
+            // Gerçek Shopify webhook'unda product.tags yok, sadület title/name/sku'dan arama yapıyoruz
+            $searchText = $productTitle . ' ' . $productName . ' ' . $sku;
 
             foreach ($keywords as $keyword) {
                 if (strpos($searchText, strtolower(trim($keyword))) !== false) {
