@@ -29,6 +29,11 @@ class ShopifyWebhookController extends Controller
                 'url' => $request->fullUrl()
             ]);
 
+            // JSON'u dosyaya kaydet (debug için)
+            $filename = storage_path('logs/webhook_' . date('Y-m-d_H-i-s') . '_' . uniqid() . '.json');
+            file_put_contents($filename, $request->getContent());
+            Log::info('Webhook JSON dosyaya kaydedildi: ' . $filename);
+
             // Webhook doğrulaması
             $hmacHeader = $request->header('X-Shopify-Hmac-Sha256');
             $data = $request->getContent();
