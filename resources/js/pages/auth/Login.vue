@@ -89,8 +89,6 @@ const submit = () => {
             Giriş Yap
           </Button>
         </form>
-
-""
       </div>
     </div>
   </div>
