@@ -20,7 +20,7 @@ class UserSeeder extends Seeder
 
         // Admin kullanıcı
         $admin = User::firstOrCreate(
-            ['email' => 'admin@example.com'],
+            ['email' => 'admin@dijivizital.com'],
             [
                 'name' => 'Admin Kullanıcı',
                 'username' => 'admin',
