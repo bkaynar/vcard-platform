@@ -35,10 +35,33 @@ class UserSeeder extends Seeder
         $user = User::firstOrCreate(
             ['email' => 'user@example.com'],
             [
-                'name' => 'Normal Kullanıcı',
+                'name' => 'Ahmet Yılmaz',
                 'username' => 'user',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
+                'phone' => '+90 532 123 45 67',
+                'address' => 'Atatürk Mahallesi, Cumhuriyet Caddesi No:123 Daire:5, Kadıköy/İstanbul',
+                'bio' => 'Dijital pazarlama uzmanı ve içerik oluşturucu. Teknoloji ve girişimcilik alanlarında 8 yıllık deneyime sahibim. Yeni projelere ve iş birliklerine açığım.',
+                'socials' => [
+                    'twitter' => 'https://twitter.com/ahmetyilmaz',
+                    'linkedin' => 'https://linkedin.com/in/ahmetyilmaz',
+                    'instagram' => 'https://instagram.com/ahmetyilmaz',
+                    'github' => 'https://github.com/ahmetyilmaz',
+                    'website' => 'https://ahmetyilmaz.com',
+                ],
+                'company_info' => [
+                    'company_name' => 'Dijital Çözümler Ltd. Şti.',
+                    'company_title' => 'Kurucu Ortak & CEO',
+                    'tax_office' => 'Kadıköy Vergi Dairesi',
+                    'tax_number' => '1234567890',
+                    'company_address' => 'Kozyatağı Mahallesi, Sarı Kanarya Sokak No:45/3, Kadıköy/İstanbul',
+                ],
+                'bank_info' => [
+                    'bank_name' => 'Türkiye İş Bankası',
+                    'account_holder' => 'Ahmet Yılmaz',
+                    'iban' => 'TR33 0006 4000 0011 2345 6789 01',
+                    'branch_name' => 'Kadıköy Şubesi',
+                ],
             ]
         );
         $user->syncRoles([$userRole]);

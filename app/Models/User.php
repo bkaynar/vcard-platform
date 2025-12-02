@@ -27,6 +27,9 @@ class User extends Authenticatable
         'profile_photo',
         'cover_photo',
         'socials',
+        'company_info',
+        'bank_info',
+        'documents',
     ];
 
     /**
@@ -43,6 +46,9 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'socials' => 'array',
+        'company_info' => 'array',
+        'bank_info' => 'array',
+        'documents' => 'array',
     ];
 
     /**

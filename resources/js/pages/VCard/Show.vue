@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { Mail, Phone, MapPin, Download, QrCode, X } from 'lucide-vue-next';
+import { Mail, Phone, MapPin, Download, QrCode, X, Building2, Landmark, FileText } from 'lucide-vue-next';
 import { ref, onMounted } from 'vue';
 import QRCode from 'qrcode';
 
@@ -23,6 +23,24 @@ const props = defineProps<{
             linkedin?: string;
             website?: string;
         };
+        company_info?: {
+            company_name: string;
+            company_title?: string;
+            tax_office: string;
+            tax_number: string;
+            company_address: string;
+        } | null;
+        bank_info?: Array<{
+            bank_name: string;
+            account_holder: string;
+            iban: string;
+            branch_name?: string;
+        }>;
+        documents?: Array<{
+            title: string;
+            file_path?: string;
+            file_url?: string;
+        }>;
     };
 }>()
 
@@ -377,7 +395,93 @@ onMounted(() => {
                         </div>
                     </div>
 
-            
+                    <!-- Firma Bilgisi -->
+                    <div v-if="props.user.company_info && (props.user.company_info.company_name || props.user.company_info.tax_office || props.user.company_info.tax_number || props.user.company_info.company_address)"
+                        class="border-t dark:border-gray-700 pt-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center justify-center">
+                            <Building2 class="w-5 h-5 mr-2 text-blue-600 dark:text-blue-400" />
+                            Firma Bilgisi
+                        </h3>
+                        <div class="bg-gray-50 dark:bg-gray-700 rounded-xl p-4 space-y-3">
+                            <div v-if="props.user.company_info.company_name">
+                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Firma İsmi</div>
+                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.company_name }}</div>
+                            </div>
+                            <div v-if="props.user.company_info.company_title">
+                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Ünvan</div>
+                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.company_title }}</div>
+                            </div>
+                            <div v-if="props.user.company_info.tax_office">
+                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Vergi Dairesi</div>
+                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.tax_office }}</div>
+                            </div>
+                            <div v-if="props.user.company_info.tax_number">
+                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Vergi Numarası</div>
+                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.tax_number }}</div>
+                            </div>
+                            <div v-if="props.user.company_info.company_address">
+                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Adres</div>
+                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.company_address }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Banka Bilgileri -->
+                    <div v-if="props.user.bank_info && props.user.bank_info.length > 0"
+                        class="border-t dark:border-gray-700 pt-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center justify-center">
+                            <Landmark class="w-5 h-5 mr-2 text-green-600 dark:text-green-400" />
+                            Banka Bilgileri
+                        </h3>
+                        <div class="space-y-3">
+                            <div v-for="(bank, index) in props.user.bank_info" :key="index"
+                                class="bg-gray-50 dark:bg-gray-700 rounded-xl p-4 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Banka</div>
+                                    <div class="text-gray-900 dark:text-white font-semibold">{{ bank.bank_name }}</div>
+                                </div>
+                                <div v-if="bank.branch_name" class="flex items-center justify-between">
+                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Şube</div>
+                                    <div class="text-gray-900 dark:text-white">{{ bank.branch_name }}</div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Hesap Sahibi</div>
+                                    <div class="text-gray-900 dark:text-white">{{ bank.account_holder }}</div>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">IBAN</div>
+                                    <div class="text-gray-900 dark:text-white font-mono text-sm bg-white dark:bg-gray-800 p-2 rounded border dark:border-gray-600">
+                                        {{ bank.iban }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dokümanlar -->
+                    <div v-if="props.user.documents && props.user.documents.length > 0"
+                        class="border-t dark:border-gray-700 pt-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center justify-center">
+                            <FileText class="w-5 h-5 mr-2 text-orange-600 dark:text-orange-400" />
+                            Dokümanlar
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <a v-for="(doc, index) in props.user.documents" :key="index"
+                                v-if="doc.file_url"
+                                :href="doc.file_url"
+                                target="_blank"
+                                class="flex items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors group">
+                                <div class="p-2 bg-orange-100 dark:bg-orange-900 rounded-lg mr-3">
+                                    <FileText class="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-medium text-gray-900 dark:text-white truncate">{{ doc.title }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">PDF Doküman</div>
+                                </div>
+                                <Download class="w-4 h-4 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300" />
+                            </a>
+                        </div>
+                    </div>
 
                     <!-- QR Code Modal -->
                     <transition name="modal">

@@ -38,6 +38,9 @@ class ProfileController extends Controller
                     ? asset("storage/{$user->cover_photo}")
                     : asset('images/default-cover.jpg'),
                 'socials' => $user->socials ?? [],
+                'company_info' => $user->company_info ?? null,
+                'bank_info' => $user->bank_info ?? [],
+                'documents' => $user->documents ?? [],
             ]
         ]);
     }
@@ -59,6 +62,21 @@ class ProfileController extends Controller
             'socials' => ['nullable', 'array'],
             'socials.*.platform' => ['required', 'string', 'max:50'],
             'socials.*.username' => ['required', 'string', 'max:255'],
+            // Firma bilgisi
+            'company_info' => ['nullable', 'array'],
+            'company_info.name' => ['nullable', 'string', 'max:255'],
+            'company_info.tax_office' => ['nullable', 'string', 'max:255'],
+            'company_info.tax_number' => ['nullable', 'string', 'max:50'],
+            'company_info.address' => ['nullable', 'string', 'max:500'],
+            // Banka bilgileri
+            'bank_info' => ['nullable', 'array'],
+            'bank_info.*.bank_name' => ['required', 'string', 'max:100'],
+            'bank_info.*.account_holder' => ['required', 'string', 'max:255'],
+            'bank_info.*.iban' => ['required', 'string', 'max:34'],
+            // Dokümanlar
+            'documents' => ['nullable', 'array'],
+            'documents.*.title' => ['required', 'string', 'max:255'],
+            'documents.*.file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'], // 10 MB
         ]);
 
         // ImageManager oluştur (her iki işlemde de kullanacağız)
@@ -119,6 +137,61 @@ class ProfileController extends Controller
             }
         }
 
+        // Firma bilgilerini işle
+        $companyInfo = null;
+        if ($request->has('company_info') && is_array($request->company_info)) {
+            $company = $request->company_info;
+            if (!empty($company['name']) || !empty($company['tax_office']) ||
+                !empty($company['tax_number']) || !empty($company['address'])) {
+                $companyInfo = [
+                    'name' => $company['name'] ?? '',
+                    'tax_office' => $company['tax_office'] ?? '',
+                    'tax_number' => $company['tax_number'] ?? '',
+                    'address' => $company['address'] ?? '',
+                ];
+            }
+        }
+
+        // Banka bilgilerini işle
+        $bankInfoArray = [];
+        if ($request->has('bank_info') && is_array($request->bank_info)) {
+            foreach ($request->bank_info as $bank) {
+                if (!empty($bank['bank_name']) && !empty($bank['account_holder']) && !empty($bank['iban'])) {
+                    $bankInfoArray[] = [
+                        'bank_name' => $bank['bank_name'],
+                        'account_holder' => $bank['account_holder'],
+                        'iban' => $bank['iban'],
+                    ];
+                }
+            }
+        }
+
+        // Dokümanları işle
+        $documentsArray = $user->documents ?? [];
+        if ($request->has('documents') && is_array($request->documents)) {
+            foreach ($request->documents as $doc) {
+                if (!empty($doc['title'])) {
+                    $documentEntry = ['title' => $doc['title']];
+
+                    // Yeni dosya yüklendiyse
+                    if (isset($doc['file']) && $doc['file'] instanceof \Illuminate\Http\UploadedFile) {
+                        $file = $doc['file'];
+                        $filename = uniqid('doc_') . '.pdf';
+                        $path = 'documents/' . $filename;
+
+                        Storage::disk('public')->put($path, file_get_contents($file->getPathname()));
+                        $documentEntry['file_path'] = $path;
+                    }
+                    // Mevcut dosya varsa koru
+                    elseif (isset($doc['file_path'])) {
+                        $documentEntry['file_path'] = $doc['file_path'];
+                    }
+
+                    $documentsArray[] = $documentEntry;
+                }
+            }
+        }
+
         // Kullanıcı bilgilerini güncelle
         $user->update([
             'name' => $request->name,
@@ -128,6 +201,9 @@ class ProfileController extends Controller
             'address' => $request->address,
             'bio' => $request->bio,
             'socials' => $socialsArray,
+            'company_info' => $companyInfo,
+            'bank_info' => $bankInfoArray,
+            'documents' => $documentsArray,
         ]);
 
         return redirect()->route('user.profile.edit')->with('success', 'Profil başarıyla güncellendi!');

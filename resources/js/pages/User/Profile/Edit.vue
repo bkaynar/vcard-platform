@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { type BreadcrumbItem } from '@/types';
-import { Camera, Upload, X, Save, User, Mail, Phone, MapPin, Plus, Share2 } from 'lucide-vue-next';
+import { Camera, Upload, X, Save, User, Mail, Phone, MapPin, Plus, Share2, Building2, Landmark, FileText } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
 
 // Props
@@ -26,6 +26,21 @@ const props = defineProps<{
             linkedin?: string;
             website?: string;
         };
+        company_info?: {
+            name: string;
+            tax_office: string;
+            tax_number: string;
+            address: string;
+        } | null;
+        bank_info?: Array<{
+            bank_name: string;
+            account_holder: string;
+            iban: string;
+        }>;
+        documents?: Array<{
+            title: string;
+            file_path?: string;
+        }>;
     };
 }>()
 
@@ -84,6 +99,9 @@ const form = useForm({
     profile_photo: null as File | null,
     cover_photo: null as File | null,
     socials: existingSocials.value,
+    company_info: props.user.company_info || { name: '', tax_office: '', tax_number: '', address: '' },
+    bank_info: props.user.bank_info || [],
+    documents: props.user.documents || [],
 });
 
 // Refs for file inputs
@@ -119,6 +137,33 @@ const getSocialIcon = (platform: string) => {
 const getSocialLabel = (platform: string) => {
     const found = socialPlatforms.find(p => p.value === platform);
     return found ? found.label : platform;
+};
+
+// Banka bilgisi yönetimi
+const addBankInfo = () => {
+    form.bank_info.push({ bank_name: '', account_holder: '', iban: '' });
+};
+
+const removeBankInfo = (index: number) => {
+    form.bank_info.splice(index, 1);
+};
+
+// Doküman yönetimi
+const addDocument = () => {
+    form.documents.push({ title: '', file_path: '' });
+};
+
+const removeDocument = (index: number) => {
+    form.documents.splice(index, 1);
+};
+
+const handleDocumentChange = (event: Event, index: number) => {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0];
+    if (file) {
+        // Dosyayı form.documents[index] içinde sakla
+        (form.documents[index] as any).file = file;
+    }
 };
 
 // Methods
@@ -456,6 +501,206 @@ const submit = () => {
                                     </h3>
                                     <p class="text-gray-600 dark:text-gray-400 mb-4">
                                         Sosyal medya hesaplarınızı ekleyerek profilinizi daha zengin hale getirin
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Firma Bilgisi -->
+                        <div
+                            class="bg-white dark:bg-gray-900 rounded-xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden">
+                            <div
+                                class="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-700 dark:to-gray-700 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
+                                <h2 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center">
+                                    <Building2 class="h-5 w-5 mr-2 text-blue-600 dark:text-blue-400" />
+                                    Firma Bilgisi
+                                </h2>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                    Firma bilgilerinizi ekleyin
+                                </p>
+                            </div>
+                            <div class="p-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Firma İsmi
+                                        </label>
+                                        <input v-model="form.company_info.name" type="text"
+                                            placeholder="Lütfen Firma İsminizi Yazın"
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Vergi Dairesi
+                                        </label>
+                                        <input v-model="form.company_info.tax_office" type="text"
+                                            placeholder="Lütfen Vergi Dairenizi Yazın"
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Vergi Numarası
+                                        </label>
+                                        <input v-model="form.company_info.tax_number" type="text"
+                                            placeholder="Lütfen Vergi Numarası Yazın"
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Adres
+                                        </label>
+                                        <input v-model="form.company_info.address" type="text"
+                                            placeholder="Lütfen Firma Adresini Yazın"
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Banka Bilgileri -->
+                        <div
+                            class="bg-white dark:bg-gray-900 rounded-xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden">
+                            <div
+                                class="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-gray-700 dark:to-gray-700 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
+                                <h2 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center">
+                                    <Landmark class="h-5 w-5 mr-2 text-green-600 dark:text-green-400" />
+                                    Banka Bilgileri
+                                </h2>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                    Banka hesap bilgilerinizi ekleyin ve yönetin
+                                </p>
+                            </div>
+                            <div class="p-6">
+                                <!-- Mevcut Banka Hesapları -->
+                                <div v-if="form.bank_info.length > 0" class="space-y-4 mb-6">
+                                    <div v-for="(bank, index) in form.bank_info" :key="index"
+                                        class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                    Banka Adı
+                                                </label>
+                                                <input v-model="bank.bank_name" type="text" placeholder="Banka Seçimi"
+                                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                    Hesap Sahibi
+                                                </label>
+                                                <input v-model="bank.account_holder" type="text"
+                                                    placeholder="Lütfen Hesap Sahibi Ad Soyad Yazın"
+                                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                    IBAN
+                                                </label>
+                                                <input v-model="bank.iban" type="text"
+                                                    placeholder="Lütfen Iban Adresi Yazın"
+                                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                            </div>
+                                        </div>
+                                        <div class="mt-3 flex justify-end">
+                                            <button @click="removeBankInfo(index)" type="button"
+                                                class="inline-flex items-center px-3 py-2 text-red-600 hover:text-red-800 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors duration-200 text-sm font-medium">
+                                                <X class="h-4 w-4 mr-1" />
+                                                Kaldır
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Banka Ekleme Butonu -->
+                                <div class="flex items-center justify-center">
+                                    <button @click="addBankInfo" type="button"
+                                        class="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors duration-200 shadow-sm">
+                                        <Plus class="h-4 w-4 mr-2" />
+                                        Banka Bilgisi Ekle
+                                    </button>
+                                </div>
+
+                                <!-- Açıklama -->
+                                <div v-if="form.bank_info.length === 0" class="text-center py-8">
+                                    <div
+                                        class="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center mb-4">
+                                        <Landmark class="h-8 w-8 text-green-600 dark:text-green-400" />
+                                    </div>
+                                    <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                                        Banka Bilgisi Yok
+                                    </h3>
+                                    <p class="text-gray-600 dark:text-gray-400 mb-4">
+                                        Banka hesap bilgilerinizi ekleyerek ödeme almayı kolaylaştırın
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PDF Dokümanlar -->
+                        <div
+                            class="bg-white dark:bg-gray-900 rounded-xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden">
+                            <div
+                                class="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-gray-700 dark:to-gray-700 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
+                                <h2 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center">
+                                    <FileText class="h-5 w-5 mr-2 text-orange-600 dark:text-orange-400" />
+                                    Dokümanlar (PDF)
+                                </h2>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                    PDF dokümanlarınızı ekleyin ve yönetin
+                                </p>
+                            </div>
+                            <div class="p-6">
+                                <!-- Mevcut Dokümanlar -->
+                                <div v-if="form.documents.length > 0" class="space-y-4 mb-6">
+                                    <div v-for="(doc, index) in form.documents" :key="index"
+                                        class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                    Başlık
+                                                </label>
+                                                <input v-model="doc.title" type="text" placeholder="Katalog"
+                                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                    PDF Dosyası
+                                                </label>
+                                                <input type="file" accept="application/pdf"
+                                                    @change="handleDocumentChange($event, index)"
+                                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-800 dark:text-white file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100">
+                                                <p v-if="doc.file_path" class="text-xs text-gray-500 mt-1">Mevcut: {{ doc.file_path }}</p>
+                                            </div>
+                                        </div>
+                                        <div class="mt-3 flex justify-end">
+                                            <button @click="removeDocument(index)" type="button"
+                                                class="inline-flex items-center px-3 py-2 text-red-600 hover:text-red-800 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors duration-200 text-sm font-medium">
+                                                <X class="h-4 w-4 mr-1" />
+                                                Kaldır
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Doküman Ekleme Butonu -->
+                                <div class="flex items-center justify-center">
+                                    <button @click="addDocument" type="button"
+                                        class="inline-flex items-center px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-lg hover:bg-orange-700 transition-colors duration-200 shadow-sm">
+                                        <Plus class="h-4 w-4 mr-2" />
+                                        Doküman Ekle
+                                    </button>
+                                </div>
+
+                                <!-- Açıklama -->
+                                <div v-if="form.documents.length === 0" class="text-center py-8">
+                                    <div
+                                        class="mx-auto w-16 h-16 bg-orange-100 dark:bg-orange-900/20 rounded-full flex items-center justify-center mb-4">
+                                        <FileText class="h-8 w-8 text-orange-600 dark:text-orange-400" />
+                                    </div>
+                                    <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                                        Doküman Yok
+                                    </h3>
+                                    <p class="text-gray-600 dark:text-gray-400 mb-4">
+                                        Katalog, broşür gibi PDF dokümanlarınızı ekleyin
                                     </p>
                                 </div>
                             </div>
