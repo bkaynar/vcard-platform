@@ -13,6 +13,8 @@ use Spatie\Permission\Models\Role;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Facades\Image;
 use Exception;
+use App\Imports\UsersImport;
+use Maatwebsite\Excel\Facades\Excel;
 
 
 class UserController extends Controller
@@ -20,10 +22,29 @@ class UserController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
+        $search = $request->input('search');
+
+        $users = User::role('user')
+            ->with('roles')
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%")
+                      ->orWhere('username', 'like', "%{$search}%")
+                      ->orWhere('phone', 'like', "%{$search}%")
+                      ->orWhere('registration_number', 'like', "%{$search}%");
+                });
+            })
+            ->paginate(10)
+            ->withQueryString();
+
         return Inertia::render('Admin/Users/Index', [
-            'users' => User::role('user')->with('roles')->paginate(10),
+            'users' => $users,
+            'filters' => [
+                'search' => $search,
+            ],
         ]);
     }
 
@@ -232,5 +253,98 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('admin.users.index');
+    }
+
+    /**
+     * Excel'den toplu kullanıcı içe aktarma sayfası
+     */
+    public function importForm()
+    {
+        return Inertia::render('Admin/Users/Import');
+    }
+
+    /**
+     * Excel'den toplu kullanıcı içe aktarma işlemi
+     */
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv|max:10240', // 10MB
+        ]);
+
+        // PHP timeout süresini artır (5 dakika)
+        set_time_limit(300);
+        ini_set('max_execution_time', 300);
+
+        try {
+            $import = new UsersImport();
+
+            try {
+                Excel::import($import, $request->file('file'));
+            } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
+                $failures = $e->failures();
+                $errorMessages = [];
+
+                foreach ($failures as $failure) {
+                    $row = $failure->row();
+                    $attribute = $failure->attribute();
+                    $errors = $failure->errors();
+                    $values = $failure->values();
+
+                    // Her hata için detaylı mesaj oluştur
+                    foreach ($errors as $error) {
+                        $value = isset($values[$attribute]) ? $values[$attribute] : 'boş';
+                        $errorMessages[] = "Satır {$row} - {$attribute}: {$error} (Değer: {$value})";
+                    }
+                }
+
+                // İlk 50 hatayı göster
+                $displayErrors = array_slice($errorMessages, 0, 50);
+                if (count($errorMessages) > 50) {
+                    $displayErrors[] = "... ve " . (count($errorMessages) - 50) . " hata daha var.";
+                }
+
+                \Log::error('Import validation errors: ' . json_encode($errorMessages));
+
+                return redirect()->route('admin.users.import.form')
+                    ->with('error', count($errorMessages) . ' adet validation hatası oluştu')
+                    ->with('import_errors', $displayErrors);
+            }
+
+            $importedCount = $import->getImportedCount();
+            $skippedCount = $import->getSkippedCount();
+            $importErrors = $import->getErrors();
+
+            $message = "{$importedCount} kullanıcı başarıyla içe aktarıldı.";
+            if ($skippedCount > 0) {
+                $message .= " {$skippedCount} kayıt atlandı.";
+            }
+
+            if (!empty($importErrors)) {
+                return redirect()->route('admin.users.import.form')
+                    ->with('success', $message)
+                    ->with('import_errors', $importErrors);
+            }
+
+            return redirect()->route('admin.users.index')
+                ->with('success', $message);
+        } catch (\Exception $e) {
+            return redirect()->route('admin.users.import.form')
+                ->with('error', 'İçe aktarma sırasında bir hata oluştu: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Örnek Excel şablonunu indir
+     */
+    public function downloadTemplate()
+    {
+        $filePath = public_path('templates/kullanici-import-sablonu.xlsx');
+
+        if (!file_exists($filePath)) {
+            return redirect()->back()->with('error', 'Şablon dosyası bulunamadı.');
+        }
+
+        return response()->download($filePath, 'kullanici-import-sablonu.xlsx');
     }
 }

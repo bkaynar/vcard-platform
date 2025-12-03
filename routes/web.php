@@ -44,6 +44,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('/admin/users', UserController::class)->names('admin.users');
 
+    // Excel Import Routes
+    Route::get('/admin/users-import', [UserController::class, 'importForm'])->name('admin.users.import.form');
+    Route::post('/admin/users-import', [UserController::class, 'import'])->name('admin.users.import');
+    Route::get('/admin/users-import/template', [UserController::class, 'downloadTemplate'])->name('admin.users.import.template');
+
     // Admin Dashboard ve Eylemler
     Route::middleware('role:admin')->group(function () {
         Route::post('/admin/dashboard/clear-cache', [DashboardController::class, 'clearCache'])->name('admin.dashboard.clear-cache');

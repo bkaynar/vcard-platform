@@ -19,6 +19,8 @@ class VcardVisitSeeder extends Seeder
             return;
         }
 
+        $visits = [];
+
         // Son 30 gün için test verileri oluştur
         for ($i = 30; $i >= 0; $i--) {
             $date = Carbon::now()->subDays($i);
@@ -27,16 +29,19 @@ class VcardVisitSeeder extends Seeder
             $visitsCount = rand(0, 50);
 
             for ($j = 0; $j < $visitsCount; $j++) {
-                VcardVisit::create([
+                $visits[] = [
                     'user_id' => $users->random()->id,
                     'ip_address' => $this->generateRandomIp(),
                     'user_agent' => $this->getRandomUserAgent(),
                     'visited_at' => $date->copy()->addMinutes(rand(0, 1439)), // Random zaman
                     'created_at' => $date->copy()->addMinutes(rand(0, 1439)),
                     'updated_at' => $date->copy()->addMinutes(rand(0, 1439)),
-                ]);
+                ];
             }
         }
+
+        // Bulk insert ile hızlı ekleme
+        VcardVisit::insert($visits);
 
         $this->command->info('VCard visit test data created successfully!');
     }

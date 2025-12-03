@@ -32,7 +32,7 @@ const submit = () => {
     <!-- Sol taraf: Animasyon -->
     <div class="hidden md:flex md:w-1/2 items-center justify-center bg-gray-100 p-6">
       <!-- Buraya bir Lottie animasyon veya SVG yerleştirebilirsin -->
-      <img src="/images/login-illustration.svg" alt="Giriş" class="w-3/4 h-auto animate-fade-in" />
+      <img src="/main/adana.png" alt="Giriş" class="w-3/4 h-auto animate-fade-in" />
     </div>
 
     <!-- Sağ taraf: Login formu -->

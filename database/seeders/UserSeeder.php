@@ -31,39 +31,45 @@ class UserSeeder extends Seeder
         // Tüm rollerini kaldırıp sadece admin rolünü ata
         $admin->syncRoles([$adminRole]);
 
-        // Normal kullanıcı
-        $user = User::firstOrCreate(
-            ['email' => 'user@example.com'],
+        // Test kullanıcısı - Sicil No: 1
+        $testUser = User::updateOrCreate(
+            ['username' => 'ahmet-yilmaz'],
             [
                 'name' => 'Ahmet Yılmaz',
-                'username' => 'user',
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-                'phone' => '+90 532 123 45 67',
-                'address' => 'Atatürk Mahallesi, Cumhuriyet Caddesi No:123 Daire:5, Kadıköy/İstanbul',
-                'bio' => 'Dijital pazarlama uzmanı ve içerik oluşturucu. Teknoloji ve girişimcilik alanlarında 8 yıllık deneyime sahibim. Yeni projelere ve iş birliklerine açığım.',
+                'email' => 'ahmet.yilmaz@dijivizital.com',
+                'phone' => '+90 532 123 4567',
+                'registration_number' => '1',
+                'password' => Hash::make('1'),
+                'address' => 'Atatürk Mahallesi, Cumhuriyet Caddesi No: 123/5, Kadıköy/İstanbul',
+                'bio' => 'Yazılım geliştirme alanında 10 yıllık deneyime sahip Senior Full Stack Developer. React, Vue.js, Laravel ve Node.js teknolojilerinde uzmanım.',
                 'socials' => [
-                    'twitter' => 'https://twitter.com/ahmetyilmaz',
-                    'linkedin' => 'https://linkedin.com/in/ahmetyilmaz',
-                    'instagram' => 'https://instagram.com/ahmetyilmaz',
-                    'github' => 'https://github.com/ahmetyilmaz',
-                    'website' => 'https://ahmetyilmaz.com',
+                    'twitter' => 'ahmetyilmaz',
+                    'linkedin' => 'ahmet-yilmaz',
+                    'github' => 'ahmetyilmaz',
+                    'instagram' => 'ahmet.yilmaz',
+                    'facebook' => 'ahmet.yilmaz',
+                    'youtube' => 'ahmetyilmaz',
+                    'website' => 'https://ahmetyilmaz.dev',
                 ],
                 'company_info' => [
-                    'company_name' => 'Dijital Çözümler Ltd. Şti.',
-                    'company_title' => 'Kurucu Ortak & CEO',
-                    'tax_office' => 'Kadıköy Vergi Dairesi',
+                    'company_name' => 'DijiVizital Teknoloji A.Ş.',
+                    'job_title' => 'Senior Full Stack Developer',
+                    'company_address' => 'Maslak Mahallesi, Büyükdere Caddesi No: 255, Sarıyer/İstanbul',
+                    'company_phone' => '+90 212 123 4567',
+                    'company_email' => 'info@dijivizital.com',
+                    'company_website' => 'https://dijivizital.com',
+                    'tax_office' => 'Sarıyer Vergi Dairesi',
                     'tax_number' => '1234567890',
-                    'company_address' => 'Kozyatağı Mahallesi, Sarı Kanarya Sokak No:45/3, Kadıköy/İstanbul',
                 ],
                 'bank_info' => [
-                    'bank_name' => 'Türkiye İş Bankası',
-                    'account_holder' => 'Ahmet Yılmaz',
-                    'iban' => 'TR33 0006 4000 0011 2345 6789 01',
-                    'branch_name' => 'Kadıköy Şubesi',
+                    'bank_name' => 'Ziraat Bankası',
+                    'iban' => 'TR33 0001 0012 3456 7890 1234 56',
+                    'bank_branch' => 'Maslak Şubesi',
+                    'bank_account_holder' => 'Ahmet Yılmaz',
                 ],
+                'email_verified_at' => now(),
             ]
         );
-        $user->syncRoles([$userRole]);
+        $testUser->syncRoles([$userRole]);
     }
 }

@@ -61,12 +61,12 @@ const props = defineProps<{
             tax_number: string;
             company_address: string;
         } | null;
-        bank_info?: Array<{
-            bank_name: string;
-            account_holder: string;
-            iban: string;
-            branch_name?: string;
-        }>;
+        bank_info?: {
+            bank_name?: string;
+            bank_account_holder?: string;
+            iban?: string;
+            bank_branch?: string;
+        };
         documents?: Array<{
             title: string;
             file_path?: string;
@@ -532,7 +532,7 @@ onMounted(() => {
                     </div>
 
                     <!-- Banka Bilgileri -->
-                    <div v-if="props.user.bank_info && props.user.bank_info.length > 0"
+                    <div v-if="props.user.bank_info && (props.user.bank_info.bank_name || props.user.bank_info.iban)"
                         class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-8">
                         <div class="text-center mb-6">
                             <div class="inline-flex items-center justify-center p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl shadow-lg mb-4">
@@ -543,44 +543,41 @@ onMounted(() => {
                             </h3>
                             <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Ödeme Detayları</p>
                         </div>
-                        <div class="space-y-4">
-                            <div v-for="(bank, index) in props.user.bank_info" :key="index"
-                                class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 rounded-2xl p-6 space-y-4 border border-green-100 dark:border-green-800/30 hover:shadow-lg transition-shadow duration-300">
-                                <div class="flex items-center justify-between">
-                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Banka</div>
-                                    <div class="text-gray-900 dark:text-white font-bold text-right">{{ bank.bank_name }}</div>
-                                </div>
-                                <div v-if="bank.branch_name" class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
-                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Şube</div>
-                                    <div class="text-gray-900 dark:text-white font-medium text-right">{{ bank.branch_name }}</div>
-                                </div>
-                                <div class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
-                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Hesap Sahibi</div>
-                                    <div class="text-gray-900 dark:text-white font-medium text-right">{{ bank.account_holder }}</div>
-                                </div>
-                                <div class="border-t border-green-100 dark:border-green-800/30 pt-4">
-                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">IBAN</div>
-                                    <button @click="copyIban(bank.iban)"
-                                        :class="[
-                                            'w-full text-left group relative flex items-center justify-between p-3 rounded-xl border-2 shadow-inner transition-all duration-300',
-                                            copiedIban === bank.iban
-                                                ? 'bg-green-100 dark:bg-green-900/30 border-green-400 dark:border-green-600'
-                                                : 'bg-gray-100 dark:bg-gray-800 border-green-200 dark:border-green-700/50 hover:border-green-300 dark:hover:border-green-600 hover:shadow-md'
-                                        ]">
-                                        <span class="text-gray-900 dark:text-white font-mono font-bold text-sm flex-1">
-                                            {{ bank.iban }}
-                                        </span>
-                                        <div class="ml-3 flex items-center">
-                                            <Check v-if="copiedIban === bank.iban"
-                                                class="w-5 h-5 text-green-600 dark:text-green-400 animate-bounce" />
-                                            <Copy v-else
-                                                class="w-5 h-5 text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors" />
-                                        </div>
-                                    </button>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                                        Kopyalamak için tıklayın
-                                    </p>
-                                </div>
+                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 rounded-2xl p-6 space-y-4 border border-green-100 dark:border-green-800/30 hover:shadow-lg transition-shadow duration-300">
+                            <div v-if="props.user.bank_info.bank_name" class="flex items-center justify-between">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Banka</div>
+                                <div class="text-gray-900 dark:text-white font-bold text-right">{{ props.user.bank_info.bank_name }}</div>
+                            </div>
+                            <div v-if="props.user.bank_info.bank_branch" class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Şube</div>
+                                <div class="text-gray-900 dark:text-white font-medium text-right">{{ props.user.bank_info.bank_branch }}</div>
+                            </div>
+                            <div v-if="props.user.bank_info.bank_account_holder" class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Hesap Sahibi</div>
+                                <div class="text-gray-900 dark:text-white font-medium text-right">{{ props.user.bank_info.bank_account_holder }}</div>
+                            </div>
+                            <div v-if="props.user.bank_info.iban" class="border-t border-green-100 dark:border-green-800/30 pt-4">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">IBAN</div>
+                                <button @click="copyIban(props.user.bank_info.iban)"
+                                    :class="[
+                                        'w-full text-left group relative flex items-center justify-between p-3 rounded-xl border-2 shadow-inner transition-all duration-300',
+                                        copiedIban === props.user.bank_info.iban
+                                            ? 'bg-green-100 dark:bg-green-900/30 border-green-400 dark:border-green-600'
+                                            : 'bg-gray-100 dark:bg-gray-800 border-green-200 dark:border-green-700/50 hover:border-green-300 dark:hover:border-green-600 hover:shadow-md'
+                                    ]">
+                                    <span class="text-gray-900 dark:text-white font-mono font-bold text-sm flex-1">
+                                        {{ props.user.bank_info.iban }}
+                                    </span>
+                                    <div class="ml-3 flex items-center">
+                                        <Check v-if="copiedIban === props.user.bank_info.iban"
+                                            class="w-5 h-5 text-green-600 dark:text-green-400 animate-bounce" />
+                                        <Copy v-else
+                                            class="w-5 h-5 text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors" />
+                                    </div>
+                                </button>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
+                                    Kopyalamak için tıklayın
+                                </p>
                             </div>
                         </div>
                     </div>
