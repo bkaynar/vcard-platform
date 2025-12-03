@@ -354,6 +354,27 @@ const shareQrCode = async () => {
     }
 };
 
+/**
+ * Harita uygulamasını açar (iOS: Apple Maps, Android/Web: Google Maps)
+ */
+const openMaps = () => {
+    if (!props.user.address) return;
+
+    const address = encodeURIComponent(props.user.address);
+    const userAgent = navigator.userAgent || navigator.vendor;
+
+    // iOS cihaz kontrolü
+    const isIOS = /iPad|iPhone|iPod/.test(userAgent) && !(window as any).MSStream;
+
+    if (isIOS) {
+        // iOS için Apple Maps
+        window.location.href = `maps://maps.apple.com/?q=${address}`;
+    } else {
+        // Android ve Web için Google Maps
+        window.open(`https://www.google.com/maps/search/?api=1&query=${address}`, '_blank');
+    }
+};
+
 // Sayfa yüklendiğinde QR kodu hazırla
 onMounted(() => {
     // Önceden QR kodu hazırlayalım
@@ -433,15 +454,11 @@ onMounted(() => {
                     </div>
 
                     <!-- Contact Information -->
-                    <div class="grid grid-cols-1 gap-4 mb-10">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
                         <a v-if="props.user.email" :href="`mailto:${props.user.email}`"
                             class="group flex items-center p-5 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-blue-100 dark:border-blue-800/30">
                             <div class="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
                                 <Mail class="w-6 h-6 text-white" />
-                            </div>
-                            <div class="flex-1">
-                                <div class="font-semibold text-gray-700 dark:text-gray-200 text-sm">E-posta</div>
-                                <div class="text-gray-900 dark:text-white font-medium">{{ props.user.email }}</div>
                             </div>
                         </a>
 
@@ -450,22 +467,20 @@ onMounted(() => {
                             <div class="p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
                                 <Phone class="w-6 h-6 text-white" />
                             </div>
-                            <div class="flex-1">
-                                <div class="font-semibold text-gray-700 dark:text-gray-200 text-sm">Telefon</div>
+                            <div class="flex-1 min-w-0">
                                 <div class="text-gray-900 dark:text-white font-medium">{{ props.user.phone }}</div>
                             </div>
                         </a>
 
-                        <div v-if="props.user.address"
-                            class="group flex items-center p-5 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all duration-300">
-                            <div class="p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl mr-4 shadow-md">
+                        <a v-if="props.user.address" @click="openMaps" href="javascript:void(0)"
+                            class="group flex items-center p-5 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl border border-purple-100 dark:border-purple-800/30 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 cursor-pointer">
+                            <div class="p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
                                 <MapPin class="w-6 h-6 text-white" />
                             </div>
-                            <div class="flex-1">
-                                <div class="font-semibold text-gray-700 dark:text-gray-200 text-sm">Adres</div>
-                                <div class="text-gray-900 dark:text-white font-medium">{{ props.user.address }}</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-gray-900 dark:text-white font-medium line-clamp-2 text-sm">{{ props.user.address }}</div>
                             </div>
-                        </div>
+                        </a>
                     </div>
 
                     <!-- Social Media Links -->
