@@ -25,6 +25,7 @@ class ProfileController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'username' => $user->username,
+                'registration_number' => $user->registration_number,
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'address' => $user->address,
@@ -52,7 +53,7 @@ class ProfileController extends Controller
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('users')->ignore($user->id)],
+            'registration_number' => ['nullable', 'string', 'max:50', Rule::unique('users')->ignore($user->id)],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:500'],
@@ -200,10 +201,10 @@ class ProfileController extends Controller
             }
         }
 
-        // Kullanıcı bilgilerini güncelle
+        // Kullanıcı bilgilerini güncelle (username hariç)
         $user->update([
             'name' => $request->name,
-            'username' => $request->username,
+            'registration_number' => $request->registration_number,
             'email' => $request->email,
             'phone' => $request->phone,
             'address' => $request->address,

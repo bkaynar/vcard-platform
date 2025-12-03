@@ -11,6 +11,7 @@ const props = defineProps<{
         id: number;
         name: string;
         username: string;
+        registration_number?: string;
         email: string;
         phone?: string;
         address?: string;
@@ -94,6 +95,7 @@ const existingSocials = computed(() => {
 const form = useForm({
     name: props.user.name,
     username: props.user.username,
+    registration_number: props.user.registration_number || '',
     email: props.user.email,
     phone: props.user.phone || '',
     address: props.user.address || '',
@@ -355,10 +357,28 @@ const submit = () => {
                                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         Kullanıcı Adı *
                                     </label>
-                                    <input v-model="form.username" type="text" required
-                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                    <input v-model="form.username" type="text" required disabled
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 cursor-not-allowed">
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                        Kullanıcı adı değiştirilemez
+                                    </p>
                                     <div v-if="form.errors.username" class="text-red-500 text-sm mt-1">{{
                                         form.errors.username
+                                        }}</div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        Sicil Numarası
+                                    </label>
+                                    <input v-model="form.registration_number" type="text"
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+                                        placeholder="Örn: 12345">
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                        Profil URL'iniz: /{{ form.registration_number || 'sicil-numarasi' }}
+                                    </p>
+                                    <div v-if="form.errors.registration_number" class="text-red-500 text-sm mt-1">{{
+                                        form.errors.registration_number
                                         }}</div>
                                 </div>
 

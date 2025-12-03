@@ -63,4 +63,4 @@ require __DIR__ . '/settings.php';
 require __DIR__ . '/auth.php';
 
 // VCard Public Route (En sonda, çakışma olmaması için)
-Route::get('/{username}', [\App\Http\Controllers\VCardController::class, 'show'])->name('vcard.show');
+Route::get('/{registration_number}', [\App\Http\Controllers\VCardController::class, 'show'])->name('vcard.show');

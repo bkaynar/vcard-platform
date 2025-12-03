@@ -19,6 +19,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'username',
+        'registration_number',
         'email',
         'password',
         'phone',
@@ -87,7 +88,7 @@ class User extends Authenticatable
      */
     public function getProfileUrl(): string
     {
-        return route('vcard.show', ['username' => $this->username]);
+        return route('vcard.show', ['registration_number' => $this->registration_number]);
     }
 
     public function vcardVisits()

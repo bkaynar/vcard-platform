@@ -43,6 +43,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username',
+            'registration_number' => 'nullable|string|max:50|unique:users,registration_number',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'phone' => 'nullable|string|max:255',
@@ -55,7 +56,7 @@ class UserController extends Controller
             'socials.*.username' => 'required_with:socials.*.platform|string|max:255',
         ]);
 
-        $data = $request->only(['name', 'username', 'email', 'phone', 'address', 'bio']);
+        $data = $request->only(['name', 'username', 'registration_number', 'email', 'phone', 'address', 'bio']);
         $data['password'] = Hash::make($request->password);
 
         // Sosyal medya verilerini işle
@@ -146,6 +147,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username,' . $user->id,
+            'registration_number' => 'nullable|string|max:50|unique:users,registration_number,' . $user->id,
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
             'phone' => 'nullable|string|max:255',
@@ -158,7 +160,7 @@ class UserController extends Controller
             'socials.*.username' => 'required_with:socials.*.platform|string|max:255',
         ]);
 
-        $data = $request->only(['name', 'username', 'email', 'phone', 'address', 'bio']);
+        $data = $request->only(['name', 'username', 'registration_number', 'email', 'phone', 'address', 'bio']);
 
         if ($request->password) {
             $data['password'] = Hash::make($request->password);

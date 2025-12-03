@@ -9,10 +9,10 @@ use Inertia\Inertia;
 
 class VCardController extends Controller
 {
-    public function show(Request $request, $username)
+    public function show(Request $request, $registration_number)
     {
-        // Kullanıcıyı username ile bul
-        $user = User::where('username', $username)->firstOrFail();
+        // Kullanıcıyı registration_number ile bul
+        $user = User::where('registration_number', $registration_number)->firstOrFail();
 
         // Ziyaret kaydı oluştur
         VcardVisit::create([
