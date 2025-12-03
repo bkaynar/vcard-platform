@@ -403,13 +403,9 @@ onMounted(() => {
             <!-- VCard -->
             <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-700/50 hover:shadow-3xl transition-all duration-300">
                 <!-- Cover Photo -->
-                <div class="h-48 sm:h-56 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 relative overflow-hidden">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
+                <div class="h-48 sm:h-56 bg-gray-200 dark:bg-gray-700 relative overflow-hidden">
                     <img v-if="props.user.cover_photo_url" :src="props.user.cover_photo_url"
-                        class="w-full h-full object-cover opacity-90" :alt="`${props.user.name} kapak fotoğrafı`">
-                    <!-- Decorative elements -->
-                    <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
-                    <div class="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl"></div>
+                        class="w-full h-full object-cover" :alt="`${props.user.name} kapak fotoğrafı`">
                 </div>
 
                 <!-- Profile Section -->
@@ -456,29 +452,23 @@ onMounted(() => {
                     <!-- Contact Information -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
                         <a v-if="props.user.email" :href="`mailto:${props.user.email}`"
-                            class="group flex items-center p-5 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-blue-100 dark:border-blue-800/30">
-                            <div class="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
-                                <Mail class="w-6 h-6 text-white" />
+                            class="group flex items-center justify-center aspect-square bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-blue-100 dark:border-blue-800/30">
+                            <div class="p-4 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-md group-hover:scale-110 transition-transform duration-300">
+                                <Mail class="w-8 h-8 text-white" />
                             </div>
                         </a>
 
                         <a v-if="props.user.phone" :href="`tel:${props.user.phone}`"
-                            class="group flex items-center p-5 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-green-100 dark:border-green-800/30">
-                            <div class="p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
-                                <Phone class="w-6 h-6 text-white" />
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="text-gray-900 dark:text-white font-medium">{{ props.user.phone }}</div>
+                            class="group flex items-center justify-center aspect-square bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-green-100 dark:border-green-800/30">
+                            <div class="p-4 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl shadow-md group-hover:scale-110 transition-transform duration-300">
+                                <Phone class="w-8 h-8 text-white" />
                             </div>
                         </a>
 
                         <a v-if="props.user.address" @click="openMaps" href="javascript:void(0)"
-                            class="group flex items-center p-5 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl border border-purple-100 dark:border-purple-800/30 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 cursor-pointer">
-                            <div class="p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
-                                <MapPin class="w-6 h-6 text-white" />
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="text-gray-900 dark:text-white font-medium line-clamp-2 text-sm">{{ props.user.address }}</div>
+                            class="group flex items-center justify-center aspect-square bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl border border-purple-100 dark:border-purple-800/30 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 cursor-pointer">
+                            <div class="p-4 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl shadow-md group-hover:scale-110 transition-transform duration-300">
+                                <MapPin class="w-8 h-8 text-white" />
                             </div>
                         </a>
                     </div>
