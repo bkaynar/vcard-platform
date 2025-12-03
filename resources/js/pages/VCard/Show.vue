@@ -1,8 +1,39 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { Mail, Phone, MapPin, Download, QrCode, X, Building2, Landmark, FileText } from 'lucide-vue-next';
+import { Mail, Phone, MapPin, Download, QrCode, X, Building2, Landmark, FileText, Copy, Check, Share2 } from 'lucide-vue-next';
 import { ref, onMounted } from 'vue';
 import QRCode from 'qrcode';
+
+// Toast notification
+const showToast = ref(false);
+const toastMessage = ref('');
+
+const showNotification = (message: string) => {
+    toastMessage.value = message;
+    showToast.value = true;
+    setTimeout(() => {
+        showToast.value = false;
+    }, 3000);
+};
+
+// IBAN kopyalama
+const copiedIban = ref<string | null>(null);
+
+const copyIban = async (iban: string) => {
+    try {
+        await navigator.clipboard.writeText(iban);
+        copiedIban.value = iban;
+        showNotification('IBAN kopyalandı! ✓');
+
+        // 2 saniye sonra kopyalanan durumunu sıfırla
+        setTimeout(() => {
+            copiedIban.value = null;
+        }, 2000);
+    } catch (err) {
+        console.error('IBAN kopyalanamadı:', err);
+        showNotification('IBAN kopyalanamadı');
+    }
+};
 
 // Props
 const props = defineProps<{
@@ -267,6 +298,62 @@ const closeQrModal = () => {
     showQrModal.value = false;
 };
 
+/**
+ * QR kodunu indirir
+ */
+const downloadQrCode = () => {
+    if (!qrCodeDataUrl.value) return;
+
+    const link = document.createElement('a');
+    link.href = qrCodeDataUrl.value;
+    link.download = `${props.user.username}-qr-code.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    showNotification('QR kod indirildi! ✓');
+};
+
+/**
+ * QR kodunu paylaşır
+ */
+const shareQrCode = async () => {
+    try {
+        // Web Share API destekleniyor mu kontrol et
+        if (navigator.share) {
+            // QR kodu blob'a çevir
+            const response = await fetch(qrCodeDataUrl.value);
+            const blob = await response.blob();
+            const file = new File([blob], `${props.user.username}-qr-code.png`, { type: 'image/png' });
+
+            await navigator.share({
+                title: `${props.user.name} - VCard QR Kod`,
+                text: `${props.user.name} profilini görüntülemek için QR kodu tarayın`,
+                files: [file],
+                url: window.location.href
+            });
+
+            showNotification('QR kod paylaşıldı! ✓');
+        } else {
+            // Web Share API desteklenmiyorsa, URL'i kopyala
+            await navigator.clipboard.writeText(window.location.href);
+            showNotification('Profil linki kopyalandı! ✓');
+        }
+    } catch (err) {
+        // Kullanıcı iptal ettiyse veya hata olduysa
+        if (err instanceof Error && err.name !== 'AbortError') {
+            console.error('Paylaşım hatası:', err);
+            // Fallback: URL'i kopyala
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                showNotification('Profil linki kopyalandı! ✓');
+            } catch (clipboardErr) {
+                showNotification('Paylaşım başarısız oldu');
+            }
+        }
+    }
+};
+
 // Sayfa yüklendiğinde QR kodu hazırla
 onMounted(() => {
     // Önceden QR kodu hazırlayalım
@@ -290,104 +377,117 @@ onMounted(() => {
 
     <Head :title="`${props.user.name}`" />
 
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
-        <div class="max-w-2xl mx-auto py-8 px-4">
+    <div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-gray-950 dark:via-gray-900 dark:to-slate-900">
+        <div class="max-w-3xl mx-auto py-6 sm:py-12 px-4">
             <!-- VCard -->
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-700/50 hover:shadow-3xl transition-all duration-300">
                 <!-- Cover Photo -->
-                <div class="h-40 bg-gradient-to-r from-blue-500 to-purple-600 relative">
+                <div class="h-48 sm:h-56 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
                     <img v-if="props.user.cover_photo_url" :src="props.user.cover_photo_url"
-                        class="w-full h-full object-cover" :alt="`${props.user.name} kapak fotoğrafı`">
+                        class="w-full h-full object-cover opacity-90" :alt="`${props.user.name} kapak fotoğrafı`">
+                    <!-- Decorative elements -->
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
+                    <div class="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl"></div>
                 </div>
 
                 <!-- Profile Section -->
-                <div class="relative px-8 pb-8">
+                <div class="relative px-6 sm:px-10 pb-10">
                     <!-- Profile Photo -->
-                    <div class="flex justify-center -mt-16 mb-6">
-                        <div
-                            class="w-32 h-32 rounded-full border-4 border-white dark:border-gray-800 overflow-hidden bg-gray-200 dark:bg-gray-700">
-                            <img :src="props.user.profile_photo_url" :alt="`${props.user.name} profil fotoğrafı`"
-                                class="w-full h-full object-cover">
+                    <div class="flex justify-center -mt-20 mb-6">
+                        <div class="relative group">
+                            <div class="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur opacity-75 group-hover:opacity-100 transition duration-300"></div>
+                            <div class="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full border-4 border-white dark:border-gray-800 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 shadow-xl">
+                                <img :src="props.user.profile_photo_url" :alt="`${props.user.name} profil fotoğrafı`"
+                                    class="w-full h-full object-cover">
+                            </div>
                         </div>
                     </div>
 
                     <!-- User Info -->
-                    <div class="text-center mb-8">
-                        <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">{{ props.user.name }}</h1>
-                        <p class="text-gray-600 dark:text-gray-400 text-lg">@{{ props.user.username }}</p>
-                        <p v-if="props.user.bio" class="text-gray-700 dark:text-gray-300 mt-4 leading-relaxed">{{
-                            props.user.bio }}</p>
+                    <div class="text-center mb-10">
+                        <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent mb-3">
+                            {{ props.user.name }}
+                        </h1>
+                        <p class="text-blue-600 dark:text-blue-400 text-lg font-medium mb-4">@{{ props.user.username }}</p>
+                        <p v-if="props.user.bio" class="text-gray-600 dark:text-gray-300 mt-5 leading-relaxed max-w-2xl mx-auto text-base">
+                            {{ props.user.bio }}
+                        </p>
 
                         <!-- Butonlar -->
-                        <div class="flex flex-wrap justify-center gap-3 mt-6">
+                        <div class="flex flex-wrap justify-center gap-4 mt-8">
                             <!-- VCard İndirme Butonu -->
                             <button @click="downloadVCard"
-                                class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-lg hover:from-blue-700 hover:to-indigo-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 shadow-md hover:shadow-lg font-medium">
-                                <Download class="w-5 h-5 mr-2" />
+                                class="group relative inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl hover:from-blue-700 hover:to-indigo-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 font-semibold">
+                                <Download class="w-5 h-5 mr-2 group-hover:animate-bounce" />
                                 Rehbere Ekle
                             </button>
 
                             <!-- QR Kod Butonu -->
                             <button @click="openQrModal"
-                                class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-200 shadow-md hover:shadow-lg font-medium">
-                                <QrCode class="w-5 h-5 mr-2" />
-                                QR Kod Göster
+                                class="group relative inline-flex items-center px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl hover:from-purple-700 hover:to-pink-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 font-semibold">
+                                <QrCode class="w-5 h-5 mr-2 group-hover:rotate-12 transition-transform" />
+                                QR Kod
                             </button>
                         </div>
                     </div>
 
                     <!-- Contact Information -->
-                    <div class="space-y-4 mb-8">
+                    <div class="grid grid-cols-1 gap-4 mb-10">
                         <a v-if="props.user.email" :href="`mailto:${props.user.email}`"
-                            class="flex items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors group">
-                            <div class="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg mr-4">
-                                <Mail class="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                            class="group flex items-center p-5 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-blue-100 dark:border-blue-800/30">
+                            <div class="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
+                                <Mail class="w-6 h-6 text-white" />
                             </div>
-                            <div>
-                                <div class="font-medium text-gray-900 dark:text-white">E-posta</div>
-                                <div class="text-gray-600 dark:text-gray-400">{{ props.user.email }}</div>
+                            <div class="flex-1">
+                                <div class="font-semibold text-gray-700 dark:text-gray-200 text-sm">E-posta</div>
+                                <div class="text-gray-900 dark:text-white font-medium">{{ props.user.email }}</div>
                             </div>
                         </a>
 
                         <a v-if="props.user.phone" :href="`tel:${props.user.phone}`"
-                            class="flex items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors group">
-                            <div class="p-2 bg-green-100 dark:bg-green-900 rounded-lg mr-4">
-                                <Phone class="w-5 h-5 text-green-600 dark:text-green-400" />
+                            class="group flex items-center p-5 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-green-100 dark:border-green-800/30">
+                            <div class="p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
+                                <Phone class="w-6 h-6 text-white" />
                             </div>
-                            <div>
-                                <div class="font-medium text-gray-900 dark:text-white">Telefon</div>
-                                <div class="text-gray-600 dark:text-gray-400">{{ props.user.phone }}</div>
+                            <div class="flex-1">
+                                <div class="font-semibold text-gray-700 dark:text-gray-200 text-sm">Telefon</div>
+                                <div class="text-gray-900 dark:text-white font-medium">{{ props.user.phone }}</div>
                             </div>
                         </a>
 
                         <div v-if="props.user.address"
-                            class="flex items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-xl">
-                            <div class="p-2 bg-purple-100 dark:bg-purple-900 rounded-lg mr-4">
-                                <MapPin class="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                            class="group flex items-center p-5 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all duration-300">
+                            <div class="p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl mr-4 shadow-md">
+                                <MapPin class="w-6 h-6 text-white" />
                             </div>
-                            <div>
-                                <div class="font-medium text-gray-900 dark:text-white">Adres</div>
-                                <div class="text-gray-600 dark:text-gray-400">{{ props.user.address }}</div>
+                            <div class="flex-1">
+                                <div class="font-semibold text-gray-700 dark:text-gray-200 text-sm">Adres</div>
+                                <div class="text-gray-900 dark:text-white font-medium">{{ props.user.address }}</div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Social Media Links -->
                     <div v-if="props.user.socials && Object.entries(props.user.socials).some(([, url]) => url)"
-                        class="border-t dark:border-gray-700 pt-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-6 text-center">Sosyal Medya
-                        </h3>
-                        <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 gap-3 max-w-xs sm:max-w-sm mx-auto">
+                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-2">
+                        <div class="text-center mb-8">
+                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                                Sosyal Medya
+                            </h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Bağlantılarım</p>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-4 max-w-md mx-auto">
                             <template v-for="[platform, username] in Object.entries(props.user.socials || {})"
                                 :key="platform">
                                 <a v-if="username" :href="getSocialUrl(platform, username)" target="_blank"
-                                    class="flex flex-col items-center p-2 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-all duration-200 group">
+                                    class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
                                     <div
-                                        :class="`p-2.5 rounded-full shadow-sm group-hover:shadow-lg transition-all duration-200 transform group-hover:scale-105 ${getSocialColor(platform)}`">
-                                        <div class="w-4 h-4 text-white" v-html="getSocialIcon(platform)"></div>
+                                        :class="`p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 ${getSocialColor(platform)}`">
+                                        <div class="w-5 h-5 text-white" v-html="getSocialIcon(platform)"></div>
                                     </div>
                                     <span
-                                        class="text-[10px] text-gray-600 dark:text-gray-400 mt-1.5 text-center font-medium leading-tight">
+                                        class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
                                         {{ getSocialLabel(platform) }}
                                     </span>
                                 </a>
@@ -397,62 +497,89 @@ onMounted(() => {
 
                     <!-- Firma Bilgisi -->
                     <div v-if="props.user.company_info && (props.user.company_info.company_name || props.user.company_info.tax_office || props.user.company_info.tax_number || props.user.company_info.company_address)"
-                        class="border-t dark:border-gray-700 pt-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center justify-center">
-                            <Building2 class="w-5 h-5 mr-2 text-blue-600 dark:text-blue-400" />
-                            Firma Bilgisi
-                        </h3>
-                        <div class="bg-gray-50 dark:bg-gray-700 rounded-xl p-4 space-y-3">
-                            <div v-if="props.user.company_info.company_name">
-                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Firma İsmi</div>
-                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.company_name }}</div>
+                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-8">
+                        <div class="text-center mb-6">
+                            <div class="inline-flex items-center justify-center p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-lg mb-4">
+                                <Building2 class="w-7 h-7 text-white" />
                             </div>
-                            <div v-if="props.user.company_info.company_title">
-                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Ünvan</div>
-                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.company_title }}</div>
+                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                                Firma Bilgileri
+                            </h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Kurumsal İletişim</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 rounded-2xl p-6 space-y-4 border border-blue-100 dark:border-blue-800/30">
+                            <div v-if="props.user.company_info.company_name" class="flex justify-between items-start">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Firma İsmi</div>
+                                <div class="text-gray-900 dark:text-white font-bold text-right max-w-xs">{{ props.user.company_info.company_name }}</div>
                             </div>
-                            <div v-if="props.user.company_info.tax_office">
-                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Vergi Dairesi</div>
-                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.tax_office }}</div>
+                            <div v-if="props.user.company_info.company_title" class="flex justify-between items-start border-t border-blue-100 dark:border-blue-800/30 pt-4">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Ünvan</div>
+                                <div class="text-gray-900 dark:text-white font-medium text-right max-w-xs">{{ props.user.company_info.company_title }}</div>
                             </div>
-                            <div v-if="props.user.company_info.tax_number">
-                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Vergi Numarası</div>
-                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.tax_number }}</div>
+                            <div v-if="props.user.company_info.tax_office" class="flex justify-between items-start border-t border-blue-100 dark:border-blue-800/30 pt-4">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Vergi Dairesi</div>
+                                <div class="text-gray-900 dark:text-white font-medium text-right max-w-xs">{{ props.user.company_info.tax_office }}</div>
                             </div>
-                            <div v-if="props.user.company_info.company_address">
-                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Adres</div>
-                                <div class="text-gray-900 dark:text-white">{{ props.user.company_info.company_address }}</div>
+                            <div v-if="props.user.company_info.tax_number" class="flex justify-between items-start border-t border-blue-100 dark:border-blue-800/30 pt-4">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Vergi No</div>
+                                <div class="text-gray-900 dark:text-white font-mono font-bold text-right">{{ props.user.company_info.tax_number }}</div>
+                            </div>
+                            <div v-if="props.user.company_info.company_address" class="border-t border-blue-100 dark:border-blue-800/30 pt-4">
+                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">Adres</div>
+                                <div class="text-gray-900 dark:text-white font-medium leading-relaxed">{{ props.user.company_info.company_address }}</div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Banka Bilgileri -->
                     <div v-if="props.user.bank_info && props.user.bank_info.length > 0"
-                        class="border-t dark:border-gray-700 pt-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center justify-center">
-                            <Landmark class="w-5 h-5 mr-2 text-green-600 dark:text-green-400" />
-                            Banka Bilgileri
-                        </h3>
-                        <div class="space-y-3">
+                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-8">
+                        <div class="text-center mb-6">
+                            <div class="inline-flex items-center justify-center p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl shadow-lg mb-4">
+                                <Landmark class="w-7 h-7 text-white" />
+                            </div>
+                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                                Banka Bilgileri
+                            </h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Ödeme Detayları</p>
+                        </div>
+                        <div class="space-y-4">
                             <div v-for="(bank, index) in props.user.bank_info" :key="index"
-                                class="bg-gray-50 dark:bg-gray-700 rounded-xl p-4 space-y-2">
+                                class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 rounded-2xl p-6 space-y-4 border border-green-100 dark:border-green-800/30 hover:shadow-lg transition-shadow duration-300">
                                 <div class="flex items-center justify-between">
-                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Banka</div>
-                                    <div class="text-gray-900 dark:text-white font-semibold">{{ bank.bank_name }}</div>
+                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Banka</div>
+                                    <div class="text-gray-900 dark:text-white font-bold text-right">{{ bank.bank_name }}</div>
                                 </div>
-                                <div v-if="bank.branch_name" class="flex items-center justify-between">
-                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Şube</div>
-                                    <div class="text-gray-900 dark:text-white">{{ bank.branch_name }}</div>
+                                <div v-if="bank.branch_name" class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
+                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Şube</div>
+                                    <div class="text-gray-900 dark:text-white font-medium text-right">{{ bank.branch_name }}</div>
                                 </div>
-                                <div class="flex items-center justify-between">
-                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Hesap Sahibi</div>
-                                    <div class="text-gray-900 dark:text-white">{{ bank.account_holder }}</div>
+                                <div class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
+                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Hesap Sahibi</div>
+                                    <div class="text-gray-900 dark:text-white font-medium text-right">{{ bank.account_holder }}</div>
                                 </div>
-                                <div>
-                                    <div class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">IBAN</div>
-                                    <div class="text-gray-900 dark:text-white font-mono text-sm bg-white dark:bg-gray-800 p-2 rounded border dark:border-gray-600">
-                                        {{ bank.iban }}
-                                    </div>
+                                <div class="border-t border-green-100 dark:border-green-800/30 pt-4">
+                                    <div class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">IBAN</div>
+                                    <button @click="copyIban(bank.iban)"
+                                        :class="[
+                                            'w-full text-left group relative flex items-center justify-between p-3 rounded-xl border-2 shadow-inner transition-all duration-300',
+                                            copiedIban === bank.iban
+                                                ? 'bg-green-100 dark:bg-green-900/30 border-green-400 dark:border-green-600'
+                                                : 'bg-gray-100 dark:bg-gray-800 border-green-200 dark:border-green-700/50 hover:border-green-300 dark:hover:border-green-600 hover:shadow-md'
+                                        ]">
+                                        <span class="text-gray-900 dark:text-white font-mono font-bold text-sm flex-1">
+                                            {{ bank.iban }}
+                                        </span>
+                                        <div class="ml-3 flex items-center">
+                                            <Check v-if="copiedIban === bank.iban"
+                                                class="w-5 h-5 text-green-600 dark:text-green-400 animate-bounce" />
+                                            <Copy v-else
+                                                class="w-5 h-5 text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors" />
+                                        </div>
+                                    </button>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
+                                        Kopyalamak için tıklayın
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -460,49 +587,70 @@ onMounted(() => {
 
                     <!-- Dokümanlar -->
                     <div v-if="props.user.documents && props.user.documents.length > 0"
-                        class="border-t dark:border-gray-700 pt-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center justify-center">
-                            <FileText class="w-5 h-5 mr-2 text-orange-600 dark:text-orange-400" />
-                            Dokümanlar
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <a v-for="(doc, index) in props.user.documents" :key="index"
-                                v-if="doc.file_url"
-                                :href="doc.file_url"
-                                target="_blank"
-                                class="flex items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors group">
-                                <div class="p-2 bg-orange-100 dark:bg-orange-900 rounded-lg mr-3">
-                                    <FileText class="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="font-medium text-gray-900 dark:text-white truncate">{{ doc.title }}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">PDF Doküman</div>
-                                </div>
-                                <Download class="w-4 h-4 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300" />
-                            </a>
+                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-8">
+                        <div class="text-center mb-6">
+                            <div class="inline-flex items-center justify-center p-3 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl shadow-lg mb-4">
+                                <FileText class="w-7 h-7 text-white" />
+                            </div>
+                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                                Dokümanlar
+                            </h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">İndirilebilir Dosyalar</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <template v-for="(doc, index) in props.user.documents" :key="index">
+                                <a v-if="doc.file_url"
+                                    :href="doc.file_url"
+                                    target="_blank"
+                                    class="group flex items-center p-5 bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/10 dark:to-red-900/10 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-orange-100 dark:border-orange-800/30">
+                                    <div class="p-3 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
+                                        <FileText class="w-6 h-6 text-white" />
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="font-semibold text-gray-900 dark:text-white truncate">{{ doc.title }}</div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">PDF Doküman</div>
+                                    </div>
+                                    <Download class="w-5 h-5 text-gray-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors" />
+                                </a>
+                            </template>
                         </div>
                     </div>
 
                     <!-- QR Code Modal -->
                     <transition name="modal">
-                        <div v-if="showQrModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-                            <div class="fixed inset-0 bg-black opacity-50" @click="closeQrModal"></div>
-                            <div
-                                class="bg-white dark:bg-gray-800 rounded-lg shadow-xl overflow-hidden max-w-sm w-full z-10">
-                                <div class="p-4">
-                                    <div class="flex justify-between items-center mb-4">
-                                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">QR Kodu</h3>
-                                        <button @click="closeQrModal" class="text-gray-500 hover:text-gray-700">
-                                            <X class="w-5 h-5" />
+                        <div v-if="showQrModal" class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-20 animate-fadeIn overflow-y-auto">
+                            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="closeQrModal"></div>
+                            <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden max-w-md w-full z-10 transform animate-scaleIn border border-gray-200 dark:border-gray-700">
+                                <div class="p-8">
+                                    <div class="flex justify-between items-center mb-6">
+                                        <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                                            QR Kod
+                                        </h3>
+                                        <button @click="closeQrModal"
+                                            class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors">
+                                            <X class="w-6 h-6 text-gray-500 dark:text-gray-400" />
                                         </button>
                                     </div>
-                                    <div class="flex justify-center mb-4">
+                                    <div class="flex justify-center mb-6 p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-2xl">
                                         <img v-if="qrCodeDataUrl" :src="qrCodeDataUrl" alt="QR Kodu"
                                             class="w-64 h-64 object-contain">
                                     </div>
-                                    <div class="text-center">
+                                    <p class="text-center text-gray-600 dark:text-gray-400 text-sm mb-6">
+                                        Bu QR kodu taratarak profilimi görüntüleyebilirsiniz
+                                    </p>
+                                    <div class="flex flex-col gap-3">
+                                        <button @click="downloadQrCode"
+                                            class="w-full inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl hover:from-purple-700 hover:to-pink-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-300 shadow-lg hover:shadow-xl font-semibold">
+                                            <Download class="w-5 h-5 mr-2" />
+                                            QR Kodu İndir
+                                        </button>
+                                        <button @click="shareQrCode"
+                                            class="w-full inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl hover:from-blue-700 hover:to-indigo-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300 shadow-lg hover:shadow-xl font-semibold">
+                                            <Share2 class="w-5 h-5 mr-2" />
+                                            QR Kodu Paylaş
+                                        </button>
                                         <button @click="downloadVCard"
-                                            class="inline-flex items-center px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-lg hover:from-blue-700 hover:to-indigo-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 shadow-md hover:shadow-lg font-medium">
+                                            class="w-full inline-flex items-center justify-center px-6 py-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-white border-2 border-gray-300 dark:border-gray-600 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-all duration-300 shadow-md hover:shadow-lg font-semibold">
                                             <Download class="w-5 h-5 mr-2" />
                                             VCard'ı İndir
                                         </button>
@@ -513,9 +661,9 @@ onMounted(() => {
                     </transition>
 
                     <!-- Footer -->
-                    <div class="text-center mt-8 pt-6 border-t dark:border-gray-700">
-                        <p class="text-gray-500 dark:text-gray-400 text-sm">
-                            Burak Kaynar tarafından oluşturuldu
+                    <div class="text-center mt-12 pt-8 border-t border-gray-200 dark:border-gray-700/50">
+                        <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">
+                              {{ props.user.name }}
                         </p>
                     </div>
                 </div>
@@ -523,3 +671,43 @@ onMounted(() => {
         </div>
     </div>
 </template>
+
+<style scoped>
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-fadeIn {
+    animation: fadeIn 0.2s ease-out;
+}
+
+.animate-scaleIn {
+    animation: scaleIn 0.3s ease-out;
+}
+
+.modal-enter-active,
+.modal-leave-active {
+    transition: opacity 0.3s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+    opacity: 0;
+}
+</style>

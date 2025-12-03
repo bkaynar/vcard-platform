@@ -39,7 +39,7 @@ class VCardController extends Controller
                     : asset('images/default-cover.jpg'),
                 'socials' => $user->socials,
                 'company_info' => $user->company_info,
-                'bank_info' => $user->bank_info ? [$user->bank_info] : [],
+                'bank_info' => $user->bank_info ?? [],
                 'documents' => $user->documents ? array_map(function($doc) {
                     if (isset($doc['file_path'])) {
                         $doc['file_url'] = asset("storage/{$doc['file_path']}");

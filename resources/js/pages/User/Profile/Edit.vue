@@ -27,15 +27,17 @@ const props = defineProps<{
             website?: string;
         };
         company_info?: {
-            name: string;
+            company_name: string;
+            company_title?: string;
             tax_office: string;
             tax_number: string;
-            address: string;
+            company_address: string;
         } | null;
         bank_info?: Array<{
             bank_name: string;
             account_holder: string;
             iban: string;
+            branch_name?: string;
         }>;
         documents?: Array<{
             title: string;
@@ -99,7 +101,7 @@ const form = useForm({
     profile_photo: null as File | null,
     cover_photo: null as File | null,
     socials: existingSocials.value,
-    company_info: props.user.company_info || { name: '', tax_office: '', tax_number: '', address: '' },
+    company_info: props.user.company_info || { company_name: '', company_title: '', tax_office: '', tax_number: '', company_address: '' },
     bank_info: props.user.bank_info || [],
     documents: props.user.documents || [],
 });
@@ -141,7 +143,7 @@ const getSocialLabel = (platform: string) => {
 
 // Banka bilgisi yönetimi
 const addBankInfo = () => {
-    form.bank_info.push({ bank_name: '', account_holder: '', iban: '' });
+    form.bank_info.push({ bank_name: '', account_holder: '', iban: '', branch_name: '' });
 };
 
 const removeBankInfo = (index: number) => {
@@ -525,8 +527,16 @@ const submit = () => {
                                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                             Firma İsmi
                                         </label>
-                                        <input v-model="form.company_info.name" type="text"
+                                        <input v-model="form.company_info.company_name" type="text"
                                             placeholder="Lütfen Firma İsminizi Yazın"
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Ünvan
+                                        </label>
+                                        <input v-model="form.company_info.company_title" type="text"
+                                            placeholder="Örn: Kurucu Ortak & CEO"
                                             class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                     </div>
                                     <div>
@@ -545,11 +555,11 @@ const submit = () => {
                                             placeholder="Lütfen Vergi Numarası Yazın"
                                             class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                     </div>
-                                    <div>
+                                    <div class="md:col-span-2">
                                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            Adres
+                                            Firma Adresi
                                         </label>
-                                        <input v-model="form.company_info.address" type="text"
+                                        <input v-model="form.company_info.company_address" type="text"
                                             placeholder="Lütfen Firma Adresini Yazın"
                                             class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                     </div>
@@ -575,12 +585,20 @@ const submit = () => {
                                 <div v-if="form.bank_info.length > 0" class="space-y-4 mb-6">
                                     <div v-for="(bank, index) in form.bank_info" :key="index"
                                         class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
-                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div>
                                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                                     Banka Adı
                                                 </label>
-                                                <input v-model="bank.bank_name" type="text" placeholder="Banka Seçimi"
+                                                <input v-model="bank.bank_name" type="text" placeholder="Örn: Türkiye İş Bankası"
+                                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                    Şube
+                                                </label>
+                                                <input v-model="bank.branch_name" type="text"
+                                                    placeholder="Örn: Kadıköy Şubesi"
                                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                             </div>
                                             <div>
@@ -596,7 +614,7 @@ const submit = () => {
                                                     IBAN
                                                 </label>
                                                 <input v-model="bank.iban" type="text"
-                                                    placeholder="Lütfen Iban Adresi Yazın"
+                                                    placeholder="TR00 0000 0000 0000 0000 0000 00"
                                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                             </div>
                                         </div>

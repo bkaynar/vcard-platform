@@ -64,15 +64,17 @@ class ProfileController extends Controller
             'socials.*.username' => ['required', 'string', 'max:255'],
             // Firma bilgisi
             'company_info' => ['nullable', 'array'],
-            'company_info.name' => ['nullable', 'string', 'max:255'],
+            'company_info.company_name' => ['nullable', 'string', 'max:255'],
+            'company_info.company_title' => ['nullable', 'string', 'max:255'],
             'company_info.tax_office' => ['nullable', 'string', 'max:255'],
             'company_info.tax_number' => ['nullable', 'string', 'max:50'],
-            'company_info.address' => ['nullable', 'string', 'max:500'],
+            'company_info.company_address' => ['nullable', 'string', 'max:500'],
             // Banka bilgileri
             'bank_info' => ['nullable', 'array'],
-            'bank_info.*.bank_name' => ['required', 'string', 'max:100'],
-            'bank_info.*.account_holder' => ['required', 'string', 'max:255'],
-            'bank_info.*.iban' => ['required', 'string', 'max:34'],
+            'bank_info.*.bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_info.*.account_holder' => ['nullable', 'string', 'max:255'],
+            'bank_info.*.iban' => ['nullable', 'string', 'max:34'],
+            'bank_info.*.branch_name' => ['nullable', 'string', 'max:100'],
             // Dokümanlar
             'documents' => ['nullable', 'array'],
             'documents.*.title' => ['required', 'string', 'max:255'],
@@ -141,33 +143,36 @@ class ProfileController extends Controller
         $companyInfo = null;
         if ($request->has('company_info') && is_array($request->company_info)) {
             $company = $request->company_info;
-            if (!empty($company['name']) || !empty($company['tax_office']) ||
-                !empty($company['tax_number']) || !empty($company['address'])) {
+            if (!empty($company['company_name']) || !empty($company['tax_office']) ||
+                !empty($company['tax_number']) || !empty($company['company_address']) || !empty($company['company_title'])) {
                 $companyInfo = [
-                    'name' => $company['name'] ?? '',
+                    'company_name' => $company['company_name'] ?? '',
+                    'company_title' => $company['company_title'] ?? '',
                     'tax_office' => $company['tax_office'] ?? '',
                     'tax_number' => $company['tax_number'] ?? '',
-                    'address' => $company['address'] ?? '',
+                    'company_address' => $company['company_address'] ?? '',
                 ];
             }
         }
 
-        // Banka bilgilerini işle
+        // Banka bilgilerini işle - birden fazla banka hesabı desteklenir
         $bankInfoArray = [];
         if ($request->has('bank_info') && is_array($request->bank_info)) {
             foreach ($request->bank_info as $bank) {
+                // Sadece dolu banka bilgilerini ekle
                 if (!empty($bank['bank_name']) && !empty($bank['account_holder']) && !empty($bank['iban'])) {
                     $bankInfoArray[] = [
-                        'bank_name' => $bank['bank_name'],
-                        'account_holder' => $bank['account_holder'],
-                        'iban' => $bank['iban'],
+                        'bank_name' => trim($bank['bank_name']),
+                        'account_holder' => trim($bank['account_holder']),
+                        'iban' => trim($bank['iban']),
+                        'branch_name' => !empty($bank['branch_name']) ? trim($bank['branch_name']) : '',
                     ];
                 }
             }
         }
 
         // Dokümanları işle
-        $documentsArray = $user->documents ?? [];
+        $documentsArray = [];
         if ($request->has('documents') && is_array($request->documents)) {
             foreach ($request->documents as $doc) {
                 if (!empty($doc['title'])) {
@@ -187,7 +192,10 @@ class ProfileController extends Controller
                         $documentEntry['file_path'] = $doc['file_path'];
                     }
 
-                    $documentsArray[] = $documentEntry;
+                    // Sadece dosya yolu varsa ekle (boş doküman eklemeyi önle)
+                    if (isset($documentEntry['file_path'])) {
+                        $documentsArray[] = $documentEntry;
+                    }
                 }
             }
         }
