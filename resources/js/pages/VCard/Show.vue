@@ -298,6 +298,70 @@ const closeQrModal = () => {
     showQrModal.value = false;
 };
 
+// Company modal
+const showCompanyModal = ref(false);
+const openCompanyModal = () => {
+    showCompanyModal.value = true;
+};
+const closeCompanyModal = () => {
+    showCompanyModal.value = false;
+};
+
+// Documents modal
+const showDocumentsModal = ref(false);
+const openDocumentsModal = () => {
+    showDocumentsModal.value = true;
+};
+const closeDocumentsModal = () => {
+    showDocumentsModal.value = false;
+};
+
+/**
+ * Banka adına göre logo rengini döndürür
+ */
+const getBankColor = (bankName: string | undefined) => {
+    if (!bankName) return 'bg-gray-500';
+
+    const name = bankName.toLowerCase();
+    if (name.includes('ziraat')) return 'bg-green-600';
+    if (name.includes('halk')) return 'bg-blue-600';
+    if (name.includes('vakıf')) return 'bg-orange-600';
+    if (name.includes('garanti')) return 'bg-green-700';
+    if (name.includes('yapı kredi') || name.includes('yapıkredi')) return 'bg-blue-700';
+    if (name.includes('akbank')) return 'bg-red-600';
+    if (name.includes('işbank') || name.includes('iş bankası')) return 'bg-blue-800';
+    if (name.includes('denizbank')) return 'bg-green-500';
+    if (name.includes('teb')) return 'bg-indigo-600';
+    if (name.includes('ing')) return 'bg-orange-500';
+    if (name.includes('kuveyt')) return 'bg-emerald-700';
+    if (name.includes('albaraka')) return 'bg-teal-600';
+
+    return 'bg-gray-500';
+};
+
+/**
+ * Banka adının kısaltmasını döndürür
+ */
+const getBankInitials = (bankName: string | undefined) => {
+    if (!bankName) return 'B';
+
+    const name = bankName.toLowerCase();
+    if (name.includes('ziraat')) return 'Z';
+    if (name.includes('halk')) return 'H';
+    if (name.includes('vakıf')) return 'V';
+    if (name.includes('garanti')) return 'G';
+    if (name.includes('yapı kredi') || name.includes('yapıkredi')) return 'YK';
+    if (name.includes('akbank')) return 'A';
+    if (name.includes('işbank') || name.includes('iş bankası')) return 'İ';
+    if (name.includes('denizbank')) return 'D';
+    if (name.includes('teb')) return 'T';
+    if (name.includes('ing')) return 'ING';
+    if (name.includes('kuveyt')) return 'K';
+    if (name.includes('albaraka')) return 'AB';
+
+    return 'B';
+};
+
 /**
  * QR kodunu indirir
  */
@@ -450,26 +514,35 @@ onMounted(() => {
                     </div>
 
                     <!-- Contact Information -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+                    <div class="grid grid-cols-3 gap-4 max-w-md mx-auto mb-10">
                         <a v-if="props.user.email" :href="`mailto:${props.user.email}`"
-                            class="group flex items-center justify-center aspect-square bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-blue-100 dark:border-blue-800/30">
-                            <div class="p-4 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-md group-hover:scale-110 transition-transform duration-300">
-                                <Mail class="w-8 h-8 text-white" />
+                            class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
+                            <div class="p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 bg-gradient-to-r from-blue-500 to-indigo-600">
+                                <Mail class="w-5 h-5 text-white" />
                             </div>
+                            <span class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
+                                E-posta
+                            </span>
                         </a>
 
                         <a v-if="props.user.phone" :href="`tel:${props.user.phone}`"
-                            class="group flex items-center justify-center aspect-square bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-green-100 dark:border-green-800/30">
-                            <div class="p-4 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl shadow-md group-hover:scale-110 transition-transform duration-300">
-                                <Phone class="w-8 h-8 text-white" />
+                            class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
+                            <div class="p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 bg-gradient-to-r from-green-500 to-emerald-600">
+                                <Phone class="w-5 h-5 text-white" />
                             </div>
+                            <span class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
+                                Telefon
+                            </span>
                         </a>
 
                         <a v-if="props.user.address" @click="openMaps" href="javascript:void(0)"
-                            class="group flex items-center justify-center aspect-square bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-2xl border border-purple-100 dark:border-purple-800/30 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 cursor-pointer">
-                            <div class="p-4 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl shadow-md group-hover:scale-110 transition-transform duration-300">
-                                <MapPin class="w-8 h-8 text-white" />
+                            class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30 cursor-pointer">
+                            <div class="p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 bg-gradient-to-r from-purple-500 to-pink-600">
+                                <MapPin class="w-5 h-5 text-white" />
                             </div>
+                            <span class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
+                                Konum
+                            </span>
                         </a>
                     </div>
 
@@ -482,7 +555,7 @@ onMounted(() => {
                             </h3>
                             <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Bağlantılarım</p>
                         </div>
-                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-4 max-w-md mx-auto">
+                        <div class="grid grid-cols-3 gap-4 max-w-md mx-auto">
                             <template v-for="[platform, username] in Object.entries(props.user.socials || {})"
                                 :key="platform">
                                 <a v-if="username" :href="getSocialUrl(platform, username)" target="_blank"
@@ -497,124 +570,42 @@ onMounted(() => {
                                     </span>
                                 </a>
                             </template>
-                        </div>
-                    </div>
 
-                    <!-- Firma Bilgisi -->
-                    <div v-if="props.user.company_info && (props.user.company_info.company_name || props.user.company_info.tax_office || props.user.company_info.tax_number || props.user.company_info.company_address)"
-                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-8">
-                        <div class="text-center mb-6">
-                            <div class="inline-flex items-center justify-center p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-lg mb-4">
-                                <Building2 class="w-7 h-7 text-white" />
-                            </div>
-                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                                Firma Bilgileri
-                            </h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Kurumsal İletişim</p>
-                        </div>
-                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 rounded-2xl p-6 space-y-4 border border-blue-100 dark:border-blue-800/30">
-                            <div v-if="props.user.company_info.company_name" class="flex justify-between items-start">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Firma İsmi</div>
-                                <div class="text-gray-900 dark:text-white font-bold text-right max-w-xs">{{ props.user.company_info.company_name }}</div>
-                            </div>
-                            <div v-if="props.user.company_info.company_title" class="flex justify-between items-start border-t border-blue-100 dark:border-blue-800/30 pt-4">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Ünvan</div>
-                                <div class="text-gray-900 dark:text-white font-medium text-right max-w-xs">{{ props.user.company_info.company_title }}</div>
-                            </div>
-                            <div v-if="props.user.company_info.tax_office" class="flex justify-between items-start border-t border-blue-100 dark:border-blue-800/30 pt-4">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Vergi Dairesi</div>
-                                <div class="text-gray-900 dark:text-white font-medium text-right max-w-xs">{{ props.user.company_info.tax_office }}</div>
-                            </div>
-                            <div v-if="props.user.company_info.tax_number" class="flex justify-between items-start border-t border-blue-100 dark:border-blue-800/30 pt-4">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Vergi No</div>
-                                <div class="text-gray-900 dark:text-white font-mono font-bold text-right">{{ props.user.company_info.tax_number }}</div>
-                            </div>
-                            <div v-if="props.user.company_info.company_address" class="border-t border-blue-100 dark:border-blue-800/30 pt-4">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">Adres</div>
-                                <div class="text-gray-900 dark:text-white font-medium leading-relaxed">{{ props.user.company_info.company_address }}</div>
-                            </div>
-                        </div>
-                    </div>
+                            <!-- Firma Bilgisi İkonu -->
+                            <button v-if="props.user.company_info && (props.user.company_info.company_name || props.user.company_info.tax_office || props.user.company_info.tax_number || props.user.company_info.company_address)"
+                                @click="openCompanyModal"
+                                class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
+                                <div class="p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 bg-gradient-to-r from-blue-600 to-indigo-700">
+                                    <Building2 class="w-5 h-5 text-white" />
+                                </div>
+                                <span class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
+                                    Firma
+                                </span>
+                            </button>
 
-                    <!-- Banka Bilgileri -->
-                    <div v-if="props.user.bank_info && (props.user.bank_info.bank_name || props.user.bank_info.iban)"
-                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-8">
-                        <div class="text-center mb-6">
-                            <div class="inline-flex items-center justify-center p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl shadow-lg mb-4">
-                                <Landmark class="w-7 h-7 text-white" />
-                            </div>
-                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                                Banka Bilgileri
-                            </h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Ödeme Detayları</p>
-                        </div>
-                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 rounded-2xl p-6 space-y-4 border border-green-100 dark:border-green-800/30 hover:shadow-lg transition-shadow duration-300">
-                            <div v-if="props.user.bank_info.bank_name" class="flex items-center justify-between">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Banka</div>
-                                <div class="text-gray-900 dark:text-white font-bold text-right">{{ props.user.bank_info.bank_name }}</div>
-                            </div>
-                            <div v-if="props.user.bank_info.bank_branch" class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Şube</div>
-                                <div class="text-gray-900 dark:text-white font-medium text-right">{{ props.user.bank_info.bank_branch }}</div>
-                            </div>
-                            <div v-if="props.user.bank_info.bank_account_holder" class="flex items-center justify-between border-t border-green-100 dark:border-green-800/30 pt-4">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400">Hesap Sahibi</div>
-                                <div class="text-gray-900 dark:text-white font-medium text-right">{{ props.user.bank_info.bank_account_holder }}</div>
-                            </div>
-                            <div v-if="props.user.bank_info.iban" class="border-t border-green-100 dark:border-green-800/30 pt-4">
-                                <div class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">IBAN</div>
-                                <button @click="copyIban(props.user.bank_info.iban)"
-                                    :class="[
-                                        'w-full text-left group relative flex items-center justify-between p-3 rounded-xl border-2 shadow-inner transition-all duration-300',
-                                        copiedIban === props.user.bank_info.iban
-                                            ? 'bg-green-100 dark:bg-green-900/30 border-green-400 dark:border-green-600'
-                                            : 'bg-gray-100 dark:bg-gray-800 border-green-200 dark:border-green-700/50 hover:border-green-300 dark:hover:border-green-600 hover:shadow-md'
-                                    ]">
-                                    <span class="text-gray-900 dark:text-white font-mono font-bold text-sm flex-1">
-                                        {{ props.user.bank_info.iban }}
-                                    </span>
-                                    <div class="ml-3 flex items-center">
-                                        <Check v-if="copiedIban === props.user.bank_info.iban"
-                                            class="w-5 h-5 text-green-600 dark:text-green-400 animate-bounce" />
-                                        <Copy v-else
-                                            class="w-5 h-5 text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors" />
-                                    </div>
-                                </button>
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                                    Kopyalamak için tıklayın
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                            <!-- Banka Bilgisi İkonu -->
+                            <button v-if="props.user.bank_info && props.user.bank_info.iban"
+                                @click="copyIban(props.user.bank_info.iban)"
+                                class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
+                                <div :class="`p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 ${getBankColor(props.user.bank_info.bank_name)}`">
+                                    <span class="text-lg font-bold text-white">{{ getBankInitials(props.user.bank_info.bank_name) }}</span>
+                                </div>
+                                <span class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
+                                    {{ copiedIban === props.user.bank_info.iban ? 'Kopyalandı!' : 'IBAN' }}
+                                </span>
+                            </button>
 
-                    <!-- Dokümanlar -->
-                    <div v-if="props.user.documents && props.user.documents.length > 0"
-                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-8">
-                        <div class="text-center mb-6">
-                            <div class="inline-flex items-center justify-center p-3 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl shadow-lg mb-4">
-                                <FileText class="w-7 h-7 text-white" />
-                            </div>
-                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                                Dokümanlar
-                            </h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">İndirilebilir Dosyalar</p>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <template v-for="(doc, index) in props.user.documents" :key="index">
-                                <a v-if="doc.file_url"
-                                    :href="doc.file_url"
-                                    target="_blank"
-                                    class="group flex items-center p-5 bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/10 dark:to-red-900/10 rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all duration-300 border border-orange-100 dark:border-orange-800/30">
-                                    <div class="p-3 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl mr-4 shadow-md group-hover:scale-110 transition-transform duration-300">
-                                        <FileText class="w-6 h-6 text-white" />
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <div class="font-semibold text-gray-900 dark:text-white truncate">{{ doc.title }}</div>
-                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">PDF Doküman</div>
-                                    </div>
-                                    <Download class="w-5 h-5 text-gray-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors" />
-                                </a>
-                            </template>
+                            <!-- Dökümanlar İkonu -->
+                            <button v-if="props.user.documents && props.user.documents.length > 0"
+                                @click="openDocumentsModal"
+                                class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
+                                <div class="p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 bg-gradient-to-r from-orange-500 to-red-600">
+                                    <FileText class="w-5 h-5 text-white" />
+                                </div>
+                                <span class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
+                                    Dökümanlar
+                                </span>
+                            </button>
                         </div>
                     </div>
 
