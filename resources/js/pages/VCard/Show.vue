@@ -61,6 +61,19 @@ const props = defineProps<{
             tax_number: string;
             company_address: string;
         } | null;
+        // Yeni: birden fazla banka hesabı pivot tablodan gelecek
+        userBanks?: Array<{
+            bank_id: number;
+            bank_name: string;
+            bank_code: string;
+            bank_color: string;
+            bank_logo_url: string | null;
+            iban: string | null;
+            account_holder: string | null;
+            branch: string | null;
+            is_primary: boolean;
+        }>;
+        // backward compat: tekil eski alan
         bank_info?: {
             bank_name?: string;
             bank_account_holder?: string;
@@ -249,6 +262,22 @@ const downloadVCard = () => {
                 vCardContent += `X-SOCIALPROFILE;TYPE=${platform.toUpperCase()}:${getSocialUrl(platform, username)}\n`;
             }
         }
+    }
+
+    // Eğer pivot tablodan gelen birden fazla banka hesabı varsa, her birini ekle
+    if (props.user.userBanks && Array.isArray(props.user.userBanks) && props.user.userBanks.length > 0) {
+        props.user.userBanks.forEach((account: any) => {
+            if (account && account.iban) {
+                // Basit bir custom alan olarak IBAN ve banka bilgisi ekle
+                vCardContent += `X-IBAN;BANK=${account.bank_name}:${account.iban}\n`;
+                if (account.account_holder) {
+                    vCardContent += `X-ACCOUNT-HOLDER:${account.account_holder}\n`;
+                }
+            }
+        });
+    } else if (props.user.bank_info && props.user.bank_info.iban) {
+        // Geriye dönük uyumluluk: tekil bank_info varsa onu da ekle
+        vCardContent += `X-IBAN;BANK=${props.user.bank_info.bank_name}:${props.user.bank_info.iban}\n`;
     }
 
     // VCard kapanış
@@ -583,17 +612,53 @@ onMounted(() => {
                                 </span>
                             </button>
 
-                            <!-- Banka Bilgisi İkonu -->
-                            <button v-if="props.user.bank_info && props.user.bank_info.iban"
-                                @click="copyIban(props.user.bank_info.iban)"
-                                class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
-                                <div :class="`p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 ${getBankColor(props.user.bank_info.bank_name)}`">
-                                    <span class="text-lg font-bold text-white">{{ getBankInitials(props.user.bank_info.bank_name) }}</span>
-                                </div>
-                                <span class="text-xs text-gray-700 dark:text-gray-300 mt-2.5 text-center font-semibold leading-tight">
-                                    {{ copiedIban === props.user.bank_info.iban ? 'Kopyalandı!' : 'IBAN' }}
-                                </span>
-                            </button>
+                            <!-- Banka Bilgisi İkonları (pivot'tan gelen userBanks) -->
+                            <template v-if="props.user.userBanks && props.user.userBanks.length > 0">
+                                <template v-for="(account, idx) in props.user.userBanks" :key="`bank-${idx}`">
+                                    <button v-if="account && account.iban" @click="copyIban(account.iban)"
+                                        class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
+                                        <div class="flex flex-col items-center">
+                                            <div class="flex items-center justify-center p-0 rounded-xl transition-all duration-300">
+                                                <template v-if="account.bank_logo_url">
+                                                    <img :src="account.bank_logo_url" :alt="account.bank_name" class="w-8 h-8 object-contain mx-auto">
+                                                </template>
+                                                <template v-else>
+                                                    <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                                                        <span class="text-sm font-semibold text-gray-700">{{ getBankInitials(account.bank_name) }}</span>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <div class="mt-2 text-center">
+                                                <div class="text-xs text-gray-700 dark:text-gray-300 font-semibold">{{ account.bank_name }}</div>
+                                                <div class="text-xs text-gray-500 dark:text-gray-400 break-all">{{ copiedIban === account.iban ? 'Kopyalandı!' : account.iban }}</div>
+                                            </div>
+                                        </div>
+                                    </button>
+                                </template>
+                            </template>
+                            <template v-else>
+                                <!-- Geriye dönük: tekil bank_info varsa göster -->
+                                <button v-if="props.user.bank_info && props.user.bank_info.iban"
+                                    @click="copyIban(props.user.bank_info.iban)"
+                                    class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
+                                    <div class="flex flex-col items-center">
+                                        <div class="flex items-center justify-center p-0 rounded-xl transition-all duration-300">
+                                            <template v-if="props.user.bank_info.bank_logo_url">
+                                                <img :src="props.user.bank_info.bank_logo_url" :alt="props.user.bank_info.bank_name" class="w-8 h-8 object-contain mx-auto">
+                                            </template>
+                                            <template v-else>
+                                                <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                                                    <span class="text-sm font-semibold text-gray-700">{{ getBankInitials(props.user.bank_info.bank_name) }}</span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                        <div class="mt-2 text-center">
+                                            <div class="text-xs text-gray-700 dark:text-gray-300 font-semibold">{{ props.user.bank_info.bank_name }}</div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400 break-all">{{ copiedIban === props.user.bank_info.iban ? 'Kopyalandı!' : props.user.bank_info.iban }}</div>
+                                        </div>
+                                    </div>
+                                </button>
+                            </template>
 
                             <!-- Dökümanlar İkonu -->
                             <button v-if="props.user.documents && props.user.documents.length > 0"
