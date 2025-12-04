@@ -68,7 +68,7 @@ class DashboardController extends Controller
                 'last_7_days_visits' => $last7DaysVisits,
             ],
             'recent_visits' => $recentVisits,
-            'profile_url' => route('vcard.show', ['username' => $user->username]),
+            'profile_url' => route('vcard.show', ['registration_number' => $user->registration_number]),
         ]);
     }
 
@@ -177,7 +177,7 @@ class DashboardController extends Controller
                 'popular_hours' => $popularHours,
             ],
             'all_visits' => $allVisits,
-            'profile_url' => route('vcard.show', ['username' => $user->username]),
+            'profile_url' => route('vcard.show', ['registration_number' => $user->registration_number]),
         ]);
     }
 }

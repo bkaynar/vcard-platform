@@ -97,6 +97,24 @@ class User extends Authenticatable
     }
 
     /**
+     * Bankalar ile ilişki (Many-to-Many)
+     */
+    public function banks()
+    {
+        return $this->belongsToMany(Bank::class, 'bank_user')
+            ->withPivot('iban', 'account_holder', 'branch', 'is_primary')
+            ->withTimestamps();
+    }
+
+    /**
+     * Ana banka hesabını döndürür
+     */
+    public function primaryBank()
+    {
+        return $this->banks()->wherePivot('is_primary', true)->first();
+    }
+
+    /**
      * Kullanıcının ana rolünü döner.
      */
     protected function mainRole(): Attribute

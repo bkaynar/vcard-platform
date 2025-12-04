@@ -4,7 +4,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { LayoutGrid, Users, User, Eye, Settings } from 'lucide-vue-next';
+import { LayoutGrid, Users, User, Eye, Settings, Landmark } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
 
@@ -27,6 +27,11 @@ const mainNavItems = computed((): NavItem[] => {
                 title: 'Kullanıcılar',
                 href: route('admin.users.index'),
                 icon: Users,
+            },
+            {
+                title: 'Bankalar',
+                href: route('admin.banks.index'),
+                icon: Landmark,
             },
             {
                 title: 'Sistem Ayarları',

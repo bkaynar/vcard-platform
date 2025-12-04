@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use App\Models\User;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\BankController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
@@ -43,6 +44,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::resource('/admin/users', UserController::class)->names('admin.users');
+    Route::resource('/admin/banks', BankController::class)->names('admin.banks')->middleware('role:admin');
 
     // Excel Import Routes
     Route::get('/admin/users-import', [UserController::class, 'importForm'])->name('admin.users.import.form');

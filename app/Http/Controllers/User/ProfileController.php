@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Bank;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +20,32 @@ class ProfileController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
+
+        // Aktif bankaları getir
+        $banks = Bank::where('is_active', true)->orderBy('name')->get()->map(function($bank) {
+            return [
+                'id' => $bank->id,
+                'name' => $bank->name,
+                'code' => $bank->code,
+                'color' => $bank->color,
+                'logo_url' => $bank->logo_url,
+            ];
+        });
+
+        // Kullanıcının banka hesaplarını getir
+        $userBanks = $user->banks()->get()->map(function($bank) {
+            return [
+                'bank_id' => $bank->id,
+                'bank_name' => $bank->name,
+                'bank_code' => $bank->code,
+                'bank_color' => $bank->color,
+                'bank_logo_url' => $bank->logo_url,
+                'iban' => $bank->pivot->iban,
+                'account_holder' => $bank->pivot->account_holder,
+                'branch' => $bank->pivot->branch,
+                'is_primary' => $bank->pivot->is_primary,
+            ];
+        });
 
         return Inertia::render('User/Profile/Edit', [
             'user' => [
@@ -40,9 +67,10 @@ class ProfileController extends Controller
                     : asset('images/default-cover.jpg'),
                 'socials' => $user->socials ?? [],
                 'company_info' => $user->company_info ?? null,
-                'bank_info' => $user->bank_info ?? [],
                 'documents' => $user->documents ?? [],
-            ]
+            ],
+            'banks' => $banks,
+            'userBanks' => $userBanks,
         ]);
     }
 
@@ -70,12 +98,13 @@ class ProfileController extends Controller
             'company_info.tax_office' => ['nullable', 'string', 'max:255'],
             'company_info.tax_number' => ['nullable', 'string', 'max:50'],
             'company_info.company_address' => ['nullable', 'string', 'max:500'],
-            // Banka bilgileri
-            'bank_info' => ['nullable', 'array'],
-            'bank_info.*.bank_name' => ['nullable', 'string', 'max:100'],
-            'bank_info.*.account_holder' => ['nullable', 'string', 'max:255'],
-            'bank_info.*.iban' => ['nullable', 'string', 'max:34'],
-            'bank_info.*.branch_name' => ['nullable', 'string', 'max:100'],
+            // Banka hesapları (yeni sistem)
+            'bank_accounts' => ['nullable', 'array'],
+            'bank_accounts.*.bank_id' => ['required', 'exists:banks,id'],
+            'bank_accounts.*.iban' => ['nullable', 'string', 'max:34'],
+            'bank_accounts.*.account_holder' => ['nullable', 'string', 'max:255'],
+            'bank_accounts.*.branch' => ['nullable', 'string', 'max:100'],
+            'bank_accounts.*.is_primary' => ['boolean'],
             // Dokümanlar
             'documents' => ['nullable', 'array'],
             'documents.*.title' => ['required', 'string', 'max:255'],
@@ -156,20 +185,25 @@ class ProfileController extends Controller
             }
         }
 
-        // Banka bilgilerini işle - birden fazla banka hesabı desteklenir
-        $bankInfoArray = [];
-        if ($request->has('bank_info') && is_array($request->bank_info)) {
-            foreach ($request->bank_info as $bank) {
-                // Sadece dolu banka bilgilerini ekle
-                if (!empty($bank['bank_name']) && !empty($bank['account_holder']) && !empty($bank['iban'])) {
-                    $bankInfoArray[] = [
-                        'bank_name' => trim($bank['bank_name']),
-                        'account_holder' => trim($bank['account_holder']),
-                        'iban' => trim($bank['iban']),
-                        'branch_name' => !empty($bank['branch_name']) ? trim($bank['branch_name']) : '',
+        // Banka hesaplarını işle - pivot tablosunu güncelle
+        if ($request->has('bank_accounts') && is_array($request->bank_accounts)) {
+            $bankAccountsToSync = [];
+            foreach ($request->bank_accounts as $account) {
+                if (!empty($account['bank_id'])) {
+                    $bankAccountsToSync[$account['bank_id']] = [
+                        'iban' => $account['iban'] ?? null,
+                        'account_holder' => $account['account_holder'] ?? null,
+                        'branch' => $account['branch'] ?? null,
+                        'is_primary' => $account['is_primary'] ?? false,
                     ];
                 }
             }
+
+            // Sync ile mevcut banka hesaplarını güncelle
+            $user->banks()->sync($bankAccountsToSync);
+        } else {
+            // Banka hesabı yoksa tümünü sil
+            $user->banks()->detach();
         }
 
         // Dokümanları işle
@@ -211,7 +245,6 @@ class ProfileController extends Controller
             'bio' => $request->bio,
             'socials' => $socialsArray,
             'company_info' => $companyInfo,
-            'bank_info' => $bankInfoArray,
             'documents' => $documentsArray,
         ]);
 

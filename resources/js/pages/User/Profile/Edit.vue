@@ -34,17 +34,29 @@ const props = defineProps<{
             tax_number: string;
             company_address: string;
         } | null;
-        bank_info?: Array<{
-            bank_name: string;
-            account_holder: string;
-            iban: string;
-            branch_name?: string;
-        }>;
         documents?: Array<{
             title: string;
             file_path?: string;
         }>;
     };
+    banks: Array<{
+        id: number;
+        name: string;
+        code: string;
+        color: string;
+        logo_url: string | null;
+    }>;
+    userBanks: Array<{
+        bank_id: number;
+        bank_name: string;
+        bank_code: string;
+        bank_color: string;
+        bank_logo_url: string | null;
+        iban: string | null;
+        account_holder: string | null;
+        branch: string | null;
+        is_primary: boolean;
+    }>;
 }>()
 
 // Sosyal medya platformları
@@ -104,7 +116,7 @@ const form = useForm({
     cover_photo: null as File | null,
     socials: existingSocials.value,
     company_info: props.user.company_info || { company_name: '', company_title: '', tax_office: '', tax_number: '', company_address: '' },
-    bank_info: props.user.bank_info || [],
+    bank_accounts: props.userBanks || [],
     documents: props.user.documents || [],
 });
 
@@ -144,12 +156,33 @@ const getSocialLabel = (platform: string) => {
 };
 
 // Banka bilgisi yönetimi
-const addBankInfo = () => {
-    form.bank_info.push({ bank_name: '', account_holder: '', iban: '', branch_name: '' });
+const addBankAccount = () => {
+    form.bank_accounts.push({
+        bank_id: 0,
+        bank_name: '',
+        bank_code: '',
+        bank_color: '',
+        bank_logo_url: null,
+        iban: '',
+        account_holder: '',
+        branch: '',
+        is_primary: false
+    });
 };
 
-const removeBankInfo = (index: number) => {
-    form.bank_info.splice(index, 1);
+const removeBankAccount = (index: number) => {
+    form.bank_accounts.splice(index, 1);
+};
+
+const updateBankSelection = (index: number, bankId: number) => {
+    const selectedBank = props.banks.find(b => b.id === bankId);
+    if (selectedBank) {
+        form.bank_accounts[index].bank_id = selectedBank.id;
+        form.bank_accounts[index].bank_name = selectedBank.name;
+        form.bank_accounts[index].bank_code = selectedBank.code;
+        form.bank_accounts[index].bank_color = selectedBank.color;
+        form.bank_accounts[index].bank_logo_url = selectedBank.logo_url;
+    }
 };
 
 // Doküman yönetimi
@@ -602,22 +635,30 @@ const submit = () => {
                             </div>
                             <div class="p-6">
                                 <!-- Mevcut Banka Hesapları -->
-                                <div v-if="form.bank_info.length > 0" class="space-y-4 mb-6">
-                                    <div v-for="(bank, index) in form.bank_info" :key="index"
+                                <div v-if="form.bank_accounts.length > 0" class="space-y-4 mb-6">
+                                    <div v-for="(account, index) in form.bank_accounts" :key="index"
                                         class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <!-- Banka Seçimi -->
                                             <div>
                                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                                    Banka Adı
+                                                    Banka Seçin *
                                                 </label>
-                                                <input v-model="bank.bank_name" type="text" placeholder="Örn: Türkiye İş Bankası"
+                                                <select
+                                                    :value="account.bank_id"
+                                                    @change="updateBankSelection(index, parseInt(($event.target as HTMLSelectElement).value))"
                                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
+                                                    <option value="0">Banka Seçin</option>
+                                                    <option v-for="bank in banks" :key="bank.id" :value="bank.id">
+                                                        {{ bank.name }}
+                                                    </option>
+                                                </select>
                                             </div>
                                             <div>
                                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                                     Şube
                                                 </label>
-                                                <input v-model="bank.branch_name" type="text"
+                                                <input v-model="account.branch" type="text"
                                                     placeholder="Örn: Kadıköy Şubesi"
                                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                             </div>
@@ -625,7 +666,7 @@ const submit = () => {
                                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                                     Hesap Sahibi
                                                 </label>
-                                                <input v-model="bank.account_holder" type="text"
+                                                <input v-model="account.account_holder" type="text"
                                                     placeholder="Lütfen Hesap Sahibi Ad Soyad Yazın"
                                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                             </div>
@@ -633,13 +674,20 @@ const submit = () => {
                                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                                     IBAN
                                                 </label>
-                                                <input v-model="bank.iban" type="text"
+                                                <input v-model="account.iban" type="text"
                                                     placeholder="TR00 0000 0000 0000 0000 0000 00"
                                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent dark:bg-gray-800 dark:text-white">
                                             </div>
                                         </div>
-                                        <div class="mt-3 flex justify-end">
-                                            <button @click="removeBankInfo(index)" type="button"
+                                        <div class="mt-3 flex items-center justify-between">
+                                            <label class="flex items-center space-x-2">
+                                                <input
+                                                    v-model="account.is_primary"
+                                                    type="checkbox"
+                                                    class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 dark:focus:ring-green-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Ana Hesap</span>
+                                            </label>
+                                            <button @click="removeBankAccount(index)" type="button"
                                                 class="inline-flex items-center px-3 py-2 text-red-600 hover:text-red-800 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors duration-200 text-sm font-medium">
                                                 <X class="h-4 w-4 mr-1" />
                                                 Kaldır
@@ -650,21 +698,21 @@ const submit = () => {
 
                                 <!-- Banka Ekleme Butonu -->
                                 <div class="flex items-center justify-center">
-                                    <button @click="addBankInfo" type="button"
+                                    <button @click="addBankAccount" type="button"
                                         class="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors duration-200 shadow-sm">
                                         <Plus class="h-4 w-4 mr-2" />
-                                        Banka Bilgisi Ekle
+                                        Banka Hesabı Ekle
                                     </button>
                                 </div>
 
                                 <!-- Açıklama -->
-                                <div v-if="form.bank_info.length === 0" class="text-center py-8">
+                                <div v-if="form.bank_accounts.length === 0" class="text-center py-8">
                                     <div
                                         class="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center mb-4">
                                         <Landmark class="h-8 w-8 text-green-600 dark:text-green-400" />
                                     </div>
                                     <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                                        Banka Bilgisi Yok
+                                        Banka Hesabı Yok
                                     </h3>
                                     <p class="text-gray-600 dark:text-gray-400 mb-4">
                                         Banka hesap bilgilerinizi ekleyerek ödeme almayı kolaylaştırın
