@@ -543,7 +543,7 @@ onMounted(() => {
                     </div>
 
                     <!-- Contact Information -->
-                    <div class="grid grid-cols-3 gap-4 max-w-md mx-auto mb-10">
+                    <div class="grid grid-cols-3 gap-4 max-w-md mx-auto mb-4">
                         <a v-if="props.user.email" :href="`mailto:${props.user.email}`"
                             class="group flex flex-col items-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 rounded-2xl hover:shadow-lg transition-all duration-300 hover:scale-110 border border-gray-200 dark:border-gray-600/30">
                             <div class="p-3 rounded-xl shadow-md group-hover:shadow-xl transition-all duration-300 bg-gradient-to-r from-blue-500 to-indigo-600">
@@ -576,14 +576,8 @@ onMounted(() => {
                     </div>
 
                     <!-- Social Media Links -->
-                    <div v-if="props.user.socials && Object.entries(props.user.socials).some(([, url]) => url)"
-                        class="border-t border-gray-200 dark:border-gray-700/50 pt-8 mt-2">
-                        <div class="text-center mb-8">
-                            <h3 class="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                                Sosyal Medya
-                            </h3>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">Bağlantılarım</p>
-                        </div>
+                    <div v-if="props.user.socials && Object.entries(props.user.socials).some(([, url]) => url)">
+
                         <div class="grid grid-cols-3 gap-4 max-w-md mx-auto">
                             <template v-for="[platform, username] in Object.entries(props.user.socials || {})"
                                 :key="platform">
@@ -630,7 +624,7 @@ onMounted(() => {
                                             </div>
                                             <div class="mt-2 text-center">
                                                 <div class="text-xs text-gray-700 dark:text-gray-300 font-semibold">{{ account.bank_name }}</div>
-                                                <div class="text-xs text-gray-500 dark:text-gray-400 break-all">{{ copiedIban === account.iban ? 'Kopyalandı!' : account.iban }}</div>
+                                                <div class="text-xs text-gray-500 dark:text-gray-400 break-all">{{ copiedIban === account.iban ? 'Kopyalandı!' : 'IBAN' }}</div>
                                             </div>
                                         </div>
                                     </button>
